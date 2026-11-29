@@ -44,6 +44,15 @@ Add a free monitor (UptimeRobot / cron-job.org) hitting `https://<render-url>/he
 * New ad launched → nothing to do if the form name has the day. Otherwise you'll get an alert; open **Form Config**, click **Edit** on the highlighted row, choose the day, **Update**.
 * Alert says a token expired → paste a new one on **System**. Leads that arrived meanwhile are completed automatically (WhatsApp only for those ≤ 36 h old; older ones keep a **Send Invite** button).
 
+## Investor Snapshot (website risk profile → CRM)
+Own table `investor_snapshots` (created automatically on start-up). The `leads` table and the Meta lead flow are not touched.
+
+* **Website → CRM:** `POST /api/investor-snapshot`, header `X-Website-Key: <WEBSITE_INGEST_KEY>` (same key as website events; send it from the website's server route, never from the browser). Optional `X-Client-IP` for the spam limit.
+  Body: `name, phone, area, consent, language (en|kn), answers {question id: option index}, not_sure [ids], lumpsum, sip, time {lump_mode one|split, lump_dur, t1, t2, sip_dur}, note, page, utm, website (honeypot, leave empty)`.
+  The server re-computes score /25, risk type, 5-column split, time buckets and flags. Same mobile within 24 h → the row is updated, not duplicated. Max 10 forms per IP per hour.
+* **CRM (login):** `GET /investor-snapshots` (q, risk_type, flag, stage, due=today|overdue|week, date_from/to, sort=latest|oldest|score_high|score_low|followup|amount|name), `GET /investor-snapshots/summary`, `GET /investor-snapshots/export.csv`, `GET /investor-snapshots/{id}`, `PATCH /investor-snapshots/{id}` (`stage`, `next_followup`, `risk_type`, `plan {split, silver_pct, international_open, schemes, mentor_notes, decisions}`, `mark_plan_shared`, `add_note`).
+* Stages: New → Called → Meeting booked → Plan shared → Invested / Not interested. Plan split must total 100; silver only for Growth / Aggressive, max ⅓ of Gold + Silver.
+
 ## API additions
 `GET /system/health`, `POST /system/check`, `POST /system/repair`, `POST /system/tokens/meta|whatsapp`, `DELETE /system/tokens/{meta|whatsapp}`, `POST /system/test-alert`, `POST /leads/{id}/retry`, `GET /form-configs/defaults`, `GET /health` (public, no DB).
 

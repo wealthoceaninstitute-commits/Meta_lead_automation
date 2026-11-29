@@ -294,3 +294,44 @@ class SeminarFeedback(Base):
     labels        = Column(JSON, nullable=True)
     created_at    = Column(DateTime(timezone=True), server_default=func.now())
     updated_at    = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class InvestorSnapshot(Base):
+    """One filled Investor Snapshot (ಹೂಡಿಕೆದಾರರ ಪರಿಚಯ) — the mutual-fund risk-profile form on the
+    website (/investor-snapshot). Kept in its OWN table, apart from `leads`, so the Meta ad lead
+    flow is never touched. The CRM's "Investor Snapshot" section and Adviser Desk work on these rows.
+
+    split / plan: the 5-column long-term split (equity, international, debt, gold_silver, reit_invit,
+    total 100). `split` is the default for the risk type at submission; `plan` is what the mentor
+    edits in Adviser Desk (split + schemes per bucket + notes)."""
+    __tablename__ = "investor_snapshots"
+
+    id               = Column(Integer, primary_key=True, index=True)
+    created_at       = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at       = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    name             = Column(String(255), nullable=False)
+    phone            = Column(String(40), index=True, nullable=False)   # 91XXXXXXXXXX
+    area             = Column(String(255), nullable=True)
+    goal             = Column(String(120), nullable=True)
+    lumpsum          = Column(Integer, nullable=True)                    # ₹
+    sip              = Column(Integer, nullable=True)                    # ₹ per month
+    # time buckets: {"lumpsum": {"lt1": ₹, "y1_3": ₹, "gt3": ₹, "mode": "one|split"}, "sip_duration": "10+ yrs"}
+    time_buckets     = Column(JSON, nullable=True)
+    score            = Column(Integer, index=True, nullable=True)        # 5..25
+    risk_type        = Column(String(40), index=True, nullable=True)
+    split            = Column(JSON, nullable=True)
+    flags            = Column(JSON, nullable=True)                       # ["Protect first", "Tax review needed", ...]
+    mentor_to_decide = Column(JSON, nullable=True)                       # ["Amount", "Tax slab", ...]
+    answers          = Column(JSON, nullable=True)                       # the full answer set from the form
+    note             = Column(Text, nullable=True)                       # client's own note
+    language         = Column(String(5), nullable=True)                  # en | kn
+    stage            = Column(String(40), index=True, nullable=False, default="New")
+    next_followup    = Column(String(20), index=True, nullable=True)     # YYYY-MM-DD
+    plan             = Column(JSON, nullable=True)                       # Adviser Desk plan
+    activity         = Column(JSON, nullable=True)                       # [{at, by, text}]
+    source_page      = Column(String(255), nullable=True)
+    utm              = Column(JSON, nullable=True)
+    submissions      = Column(Integer, nullable=False, default=1)        # repeat submits within 24 h fold in here
+
+
+Index("idx_investor_snapshots_phone_created", InvestorSnapshot.phone, InvestorSnapshot.created_at)

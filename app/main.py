@@ -22,6 +22,7 @@ from .purge_routes import router as purge_router
 from .reminder_routes import router as reminder_router
 from .website import router as website_router
 from .feedback_routes import router as feedback_router, seed_feedback_fields
+from .investor_snapshot import router as investor_snapshot_router
 from .whatsapp_status import apply_status_updates
 from .db import SessionLocal
 from . import tokens
@@ -35,6 +36,7 @@ app.include_router(purge_router)
 app.include_router(reminder_router)
 app.include_router(website_router)
 app.include_router(feedback_router)
+app.include_router(investor_snapshot_router)
 
 KEEP_ALIVE_TASK = None
 
