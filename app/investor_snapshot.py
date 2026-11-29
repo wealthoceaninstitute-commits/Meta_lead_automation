@@ -9,18 +9,25 @@ ad lead flow and every existing endpoint are untouched.
 The server re-computes score, risk type, 5-column split, time buckets and flags from the raw
 answers, so the CRM never depends on numbers typed in a browser.
 
-Public
-  POST /api/investor-snapshot                      website → save (validate, consent, spam, 24 h dedupe)
+Public (website server route only, X-Website-Key)
+  POST /api/investor-snapshot/unlock               check the form password (lock screen)
+  POST /api/investor-snapshot                      website → save (password, validate, consent, spam, 24 h dedupe)
 CRM (login needed)
   GET   /investor-snapshots                        list · search · filter · sort
   GET   /investor-snapshots/summary                KPIs + stage bar
   GET   /investor-snapshots/export.csv             CSV of the current filter
   GET   /investor-snapshots/{id}                   one client (Adviser Desk)
   PATCH /investor-snapshots/{id}                   stage / follow-up / plan / note
+  GET/PUT /investor-snapshots/settings             the form password (shared with chosen clients)
+
+Form password: one shared password, set and changed in the CRM, stored encrypted in app_settings.
+No password set → the form is closed. Checked again on every submit, so the lock can't be skipped.
+Typing is forgiving (spaces and capitals ignored). Too many wrong tries from one connection → 429.
 """
 from __future__ import annotations
 
 import csv
+import hmac
 import io
 import re
 import time
@@ -39,6 +46,7 @@ from .auth import require_user
 from .config import settings
 from .db import get_db
 from .models import InvestorSnapshot, Lead
+from . import tokens
 from .utils import clean_phone
 
 router = APIRouter(tags=["Investor Snapshot"])
@@ -85,6 +93,34 @@ IP_LIMIT, IP_WINDOW = 10, 3600          # max submissions per IP per hour
 _ip_hits: dict[str, deque] = defaultdict(deque)
 MAX_NOTE = 2000
 
+PW_KEY = "investor_snapshot_password"
+PW_FAIL_LIMIT, PW_FAIL_WINDOW = 8, 900   # 8 wrong passwords per connection per 15 min
+_pw_fails: dict[str, deque] = defaultdict(deque)
+
+
+def form_password() -> str:
+    return tokens._dec(tokens.get_setting(PW_KEY)).strip()
+
+
+def _norm_pw(p: str) -> str:
+    return re.sub(r"\s+", "", p or "").lower()
+
+
+def _check_password(given: str, ip: str):
+    """Raise unless `given` matches the form password. Counts wrong tries per connection."""
+    real = form_password()
+    if not real:
+        raise HTTPException(423, "The Investor Snapshot is closed right now. Please contact Wealth Ocean Institute.")
+    fails = _pw_fails[ip]
+    now = time.time()
+    while fails and now - fails[0] > PW_FAIL_WINDOW:
+        fails.popleft()
+    if len(fails) >= PW_FAIL_LIMIT:
+        raise HTTPException(429, "Too many wrong passwords. Please try again in 15 minutes.")
+    if not hmac.compare_digest(_norm_pw(given).encode(), _norm_pw(real).encode()):
+        fails.append(now)
+        raise HTTPException(401, "Wrong password. Please check with your mentor.")
+
 
 def band_for(score: int) -> tuple[str, dict]:
     for mx, name, split in BANDS:
@@ -124,6 +160,7 @@ class SnapshotIn(BaseModel):
     note: str = ""
     page: str = ""
     utm: dict[str, Any] = Field(default_factory=dict)
+    password: str = ""                    # the form password the mentor shared
     website: str = ""                     # honeypot — real visitors never fill it
     client_ref: str = ""                  # browser's own id for the submit (for offline retries)
 
@@ -251,16 +288,37 @@ def _out(row: InvestorSnapshot, full: bool = False) -> dict:
 
 # ── public: website → CRM ────────────────────────────────────────────────────
 
+def _website_only(key: str):
+    if not settings.website_ingest_key:
+        raise HTTPException(503, "Website ingest is off: set WEBSITE_INGEST_KEY")
+    if key != settings.website_ingest_key:
+        raise HTTPException(401, "Bad website key")
+
+
+def _ip(request: Request, x_client_ip: str) -> str:
+    return (x_client_ip or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+
+
+class UnlockIn(BaseModel):
+    password: str = ""
+
+
+@router.post("/api/investor-snapshot/unlock")
+def unlock_snapshot(data: UnlockIn, request: Request,
+                    x_website_key: str = Header(default=""), x_client_ip: str = Header(default="")):
+    _website_only(x_website_key)
+    _check_password(data.password, _ip(request, x_client_ip))
+    return {"ok": True}
+
+
 @router.post("/api/investor-snapshot")
 def submit_snapshot(data: SnapshotIn, request: Request, db: Session = Depends(get_db),
                     x_website_key: str = Header(default=""), x_client_ip: str = Header(default="")):
-    if not settings.website_ingest_key:
-        raise HTTPException(503, "Website ingest is off: set WEBSITE_INGEST_KEY")
-    if x_website_key != settings.website_ingest_key:
-        raise HTTPException(401, "Bad website key")
+    _website_only(x_website_key)
     if data.website.strip():                         # honeypot: pretend success, store nothing
         return {"ok": True, "id": None}
-    ip = (x_client_ip or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+    ip = _ip(request, x_client_ip)
+    _check_password(data.password, ip)
     if _rate_limited(ip):
         raise HTTPException(429, "Too many forms from this connection. Please try again later.")
 
@@ -431,6 +489,28 @@ def export_snapshots(q: str = "", risk_type: str = "", flag: str = "", stage: st
     name = f"investor-snapshots-{date.today().isoformat()}.csv"
     return StreamingResponse(iter(["﻿" + buf.getvalue()]), media_type="text/csv",
                              headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class PasswordIn(BaseModel):
+    password: str = ""                                 # "" closes the form
+
+
+@router.get("/investor-snapshots/settings")
+def snapshot_settings(user: str = Depends(require_user)):
+    pw = form_password()
+    return {"password": pw, "form_open": bool(pw)}
+
+
+@router.put("/investor-snapshots/settings")
+def save_snapshot_settings(data: PasswordIn, user: str = Depends(require_user)):
+    pw = (data.password or "").strip()
+    if pw and len(_norm_pw(pw)) < 4:
+        raise HTTPException(422, "Password needs at least 4 letters or numbers")
+    if len(pw) > 60:
+        raise HTTPException(422, "Password is too long")
+    tokens.set_setting(PW_KEY, tokens._enc(pw) if pw else None)
+    _pw_fails.clear()
+    return {"password": pw, "form_open": bool(pw)}
 
 
 @router.get("/investor-snapshots/{snap_id}")

@@ -19,6 +19,7 @@ def form(**kw):
         "not_sure": [], "lumpsum": 500000, "sip": 10000,
         "time": {"lump_mode": "split", "t1": 20, "t2": 20, "sip_dur": 4},
         "note": "College fund by 2036", "page": "/investor-snapshot", "utm": {"utm_source": "instagram"},
+        "password": "Wealth 2026",
     }
     base.update(kw)
     return base
@@ -28,6 +29,8 @@ def form(**kw):
 def post(client, monkeypatch):
     monkeypatch.setattr(settings, "website_ingest_key", KEY)
     isnap._ip_hits.clear()
+    isnap._pw_fails.clear()
+    assert client.put("/investor-snapshots/settings", json={"password": "Wealth 2026"}).status_code == 200
 
     def _post(body, key=KEY, ip="1.2.3.4"):
         return client.post("/api/investor-snapshot", json=body,
@@ -192,3 +195,51 @@ def test_existing_lead_is_linked_read_only(post, client, dbs):
     lead_id = dbs.query(Lead.id).first()[0]
     assert client.get(f"/investor-snapshots/{sid}").json()["lead_id"] == lead_id
     assert dbs.query(Lead).count() == 1
+
+
+# ── password lock ───────────────────────────────────────────────────────────
+
+def test_form_is_closed_until_a_password_is_set(client, monkeypatch):
+    monkeypatch.setattr(settings, "website_ingest_key", KEY)
+    isnap._pw_fails.clear()
+    client.put("/investor-snapshots/settings", json={"password": ""})
+    assert client.get("/investor-snapshots/settings").json() == {"password": "", "form_open": False}
+    h = {"X-Website-Key": KEY}
+    assert client.post("/api/investor-snapshot/unlock", json={"password": "x"}, headers=h).status_code == 423
+    assert client.post("/api/investor-snapshot", json=form(), headers=h).status_code == 423
+
+
+def test_unlock_checks_password_forgivingly(post, client):
+    h = {"X-Website-Key": KEY, "X-Client-IP": "5.5.5.5"}
+    assert client.post("/api/investor-snapshot/unlock", json={"password": "wealth2026"}, headers=h).json() == {"ok": True}
+    assert client.post("/api/investor-snapshot/unlock", json={"password": " WEALTH 2026 "}, headers=h).status_code == 200
+    r = client.post("/api/investor-snapshot/unlock", json={"password": "guess"}, headers=h)
+    assert r.status_code == 401 and "Wrong password" in r.text
+    assert client.post("/api/investor-snapshot/unlock", json={"password": "wealth2026"}, headers={"X-Website-Key": "bad"}).status_code == 401
+
+
+def test_submit_without_right_password_is_refused(post, dbs):
+    assert post(form(password="")).status_code == 401
+    assert post(form(password="nope")).status_code == 401
+    assert not dbs.query(InvestorSnapshot).count()
+    assert post(form()).status_code == 200
+
+
+def test_too_many_wrong_passwords_blocks_that_connection(post, client):
+    h = {"X-Website-Key": KEY, "X-Client-IP": "6.6.6.6"}
+    for _ in range(isnap.PW_FAIL_LIMIT):
+        assert client.post("/api/investor-snapshot/unlock", json={"password": "bad"}, headers=h).status_code == 401
+    assert client.post("/api/investor-snapshot/unlock", json={"password": "wealth2026"}, headers=h).status_code == 429
+    assert client.post("/api/investor-snapshot/unlock", json={"password": "wealth2026"},
+                       headers={**h, "X-Client-IP": "7.7.7.7"}).status_code == 200
+
+
+def test_changing_password_from_crm(post, client):
+    assert client.put("/investor-snapshots/settings", json={"password": "ab"}).status_code == 422
+    r = client.put("/investor-snapshots/settings", json={"password": "Mysuru99"})
+    assert r.json() == {"password": "Mysuru99", "form_open": True}
+    assert client.get("/investor-snapshots/settings").json()["password"] == "Mysuru99"
+    assert post(form()).status_code == 401                       # old password stops working at once
+    assert post(form(password="mysuru99")).status_code == 200
+    client.headers.pop("Authorization")
+    assert client.get("/investor-snapshots/settings").status_code in (401, 403)
