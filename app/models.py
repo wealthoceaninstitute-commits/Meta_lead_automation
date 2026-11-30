@@ -335,3 +335,40 @@ class InvestorSnapshot(Base):
 
 
 Index("idx_investor_snapshots_phone_created", InvestorSnapshot.phone, InvestorSnapshot.created_at)
+
+
+class SeminarQuiz(Base):
+    """One finished quiz slot (10 questions) from the website page /quiz — seminar visitors and mutual
+    fund class students. Kept in its OWN table, apart from `leads` and `investor_snapshots`.
+
+    quiz_key: invest.fresher · invest.experienced · trade.fresher · trade.experienced ·
+              mf.fresher.pre · mf.fresher.post · mf.experienced.pre · mf.experienced.post
+    The server re-scores every answer from app/quiz_bank.py (generated from the website bank).
+    session_ref ties together the slots one person took in one visit (e.g. MF pre-class + post-class)."""
+    __tablename__ = "seminar_quiz"
+
+    id            = Column(Integer, primary_key=True, index=True)
+    created_at    = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at    = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    name          = Column(String(255), nullable=False)
+    phone         = Column(String(40), index=True, nullable=False)   # 91XXXXXXXXXX
+    place         = Column(String(255), nullable=True)
+    language      = Column(String(5), nullable=True)                  # en | kn
+    quiz          = Column(String(20), index=True, nullable=False)    # invest | trade | mf
+    level         = Column(String(20), index=True, nullable=False)    # fresher | experienced
+    slot          = Column(String(10), index=True, nullable=True)     # pre | post (mf only)
+    quiz_key      = Column(String(40), index=True, nullable=False)
+    score         = Column(Integer, index=True, nullable=False)       # 0..10
+    total         = Column(Integer, nullable=False, default=10)
+    band          = Column(String(20), index=True, nullable=True)     # Strong | Good start | Beginner
+    answers       = Column(JSON, nullable=True)                       # [{id, chosen, correct, ok}]
+    session_ref   = Column(String(64), index=True, nullable=True)
+    client_ref    = Column(String(64), index=True, nullable=True)     # browser id of this submit (offline retries)
+    stage         = Column(String(40), index=True, nullable=False, default="New")
+    next_followup = Column(String(20), index=True, nullable=True)     # YYYY-MM-DD
+    activity      = Column(JSON, nullable=True)                       # [{at, by, text}]
+    source_page   = Column(String(255), nullable=True)
+    submissions   = Column(Integer, nullable=False, default=1)        # re-takes of the same quiz within 24 h
+
+
+Index("idx_seminar_quiz_phone_key_created", SeminarQuiz.phone, SeminarQuiz.quiz_key, SeminarQuiz.created_at)
