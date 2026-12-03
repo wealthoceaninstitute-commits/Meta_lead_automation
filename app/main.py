@@ -24,6 +24,7 @@ from .website import router as website_router
 from .feedback_routes import router as feedback_router, seed_feedback_fields
 from .investor_snapshot import router as investor_snapshot_router
 from .seminar_quiz import router as seminar_quiz_router
+from .sankalpa import router as sankalpa_router
 from .whatsapp_status import apply_status_updates
 from .db import SessionLocal
 from . import tokens
@@ -39,6 +40,7 @@ app.include_router(website_router)
 app.include_router(feedback_router)
 app.include_router(investor_snapshot_router)
 app.include_router(seminar_quiz_router)
+app.include_router(sankalpa_router)
 
 KEEP_ALIVE_TASK = None
 

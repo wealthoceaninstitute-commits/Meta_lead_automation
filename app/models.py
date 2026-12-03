@@ -372,3 +372,44 @@ class SeminarQuiz(Base):
 
 
 Index("idx_seminar_quiz_phone_key_created", SeminarQuiz.phone, SeminarQuiz.quiz_key, SeminarQuiz.created_at)
+
+
+class Sankalpa(Base):
+    """One "My Money Sankalpa" (ನನ್ನ ಹಣದ ಸಂಕಲ್ಪ) from the website page /sankalpa — the commitment a person
+    makes after the mutual fund class. Kept in its OWN table, apart from leads / snapshots / quiz.
+
+    kind: sankalpa (signed a start date) | decide (asked the mentor to help decide by a date).
+    plan holds every answer as sent (keys + English labels); the main ones are copied to columns for
+    filters. call_date = 2 days before the start date (never in the past) — the mentor's reminder call."""
+    __tablename__ = "sankalpa"
+
+    id            = Column(Integer, primary_key=True, index=True)
+    created_at    = Column(DateTime(timezone=True), server_default=func.now(), index=True)
+    updated_at    = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    name          = Column(String(255), nullable=False)
+    phone         = Column(String(40), index=True, nullable=False)   # 91XXXXXXXXXX
+    language      = Column(String(5), nullable=True)                  # en | kn
+    kind          = Column(String(20), index=True, nullable=False)    # sankalpa | decide
+    status        = Column(String(10), index=True, nullable=True)     # new | kyc | inv
+    goals_text    = Column(String(500), nullable=True)                # English labels, for the list
+    products_text = Column(String(500), nullable=True)
+    sip           = Column(Integer, nullable=True)                    # ₹ a month (None = not sure / none)
+    lump          = Column(Integer, nullable=True)                    # ₹ one time
+    ladder        = Column(Boolean, nullable=False, default=False)    # chose the ₹100 start
+    start_date    = Column(String(20), index=True, nullable=True)     # YYYY-MM-DD (sankalpa)
+    decide_date   = Column(String(20), nullable=True)                 # YYYY-MM-DD (decide)
+    call_date     = Column(String(20), index=True, nullable=True)
+    call_time     = Column(String(30), nullable=True)                 # Morning / Afternoon / Evening / Weekend
+    class_date    = Column(String(20), index=True, nullable=True)     # from the class QR (?class=)
+    signed_name   = Column(String(255), nullable=True)
+    vow           = Column(Text, nullable=True)                       # the promise, in English
+    plan          = Column(JSON, nullable=True)
+    stage         = Column(String(40), index=True, nullable=False, default="Committed")
+    next_followup = Column(String(20), index=True, nullable=True)     # YYYY-MM-DD
+    activity      = Column(JSON, nullable=True)                       # [{at, by, text}]
+    client_ref    = Column(String(64), index=True, nullable=True)
+    source_page   = Column(String(255), nullable=True)
+    submissions   = Column(Integer, nullable=False, default=1)
+
+
+Index("idx_sankalpa_phone_created", Sankalpa.phone, Sankalpa.created_at)
