@@ -421,6 +421,7 @@ def debug_token_shape(user: str = Depends(require_user)):
 @app.post("/leads", response_model=LeadOut)
 def create_lead(data: LeadCreate, db: Session = Depends(get_db), user: str = Depends(require_user)):
     payload = data.model_dump()
+    send_wa = bool(payload.pop("send_whatsapp", True))
 
     # Clean/normalise values before creating the SQLAlchemy model.
     # Do NOT pass phone separately again after **payload, otherwise Python raises:
@@ -440,6 +441,21 @@ def create_lead(data: LeadCreate, db: Session = Depends(get_db), user: str = Dep
     db.add(lead)
     db.commit()
     db.refresh(lead)
+
+    # Send the WhatsApp invite for the lead's seminar day (CRM -> Invites) right away.
+    # A failed send never blocks saving the lead: the reason is stored on the lead and
+    # the CRM shows it, and the invite can be resent from the Leads / follow-up window.
+    if send_wa:
+        try:
+            res = send_template_for_lead(db, lead, template_type="invitation")
+        except Exception as e:  # never lose the lead because of WhatsApp
+            res = {"ok": False, "error": f"WhatsApp send crashed: {e}"}
+        db.refresh(lead)
+        if not res.get("ok") and not res.get("skipped"):
+            lead.whatsapp_error = (res.get("error") or res.get("reason") or "WhatsApp send failed")[:400]
+            db.commit()
+            db.refresh(lead)
+        print(f"[WA] Manual lead {lead.id}: {res}", flush=True)
     return lead
 
 
