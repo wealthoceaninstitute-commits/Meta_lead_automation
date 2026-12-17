@@ -343,6 +343,10 @@ def send_template_for_lead(db: Session, lead: "Lead", force: bool = False,
                 template, language, params = plan["template"], plan["language"], plan["params"]
         except Exception as e:  # never block an invite because of the day lookup
             print(f"[WA] invite day lookup failed: {e}", flush=True)
+        if not (template or "").strip():
+            where = f"the {day} seminar" if day else "this lead's seminar day"
+            return {"ok": False, "reason": "no_template", "retryable": False, "day": day,
+                    "error": f"No invite template for {where}: set one in CRM → Invites"}
     res = send_whatsapp_template(db, lead, template_name=template, language=language, force=force,
                                  params_spec=params, overrides=overrides)
     if isinstance(res, dict) and day:
