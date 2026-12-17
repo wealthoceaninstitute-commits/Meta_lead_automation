@@ -62,6 +62,7 @@ class LeadCreate(BaseModel):
     platform:      str = "FB"
     status:        str = "New"
     notes:         str = ""
+    send_whatsapp: bool = True   # send the seminar-day invite right after the lead is saved
 
 
 class LeadUpdate(BaseModel):
