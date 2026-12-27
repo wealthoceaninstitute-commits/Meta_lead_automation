@@ -65,7 +65,9 @@ def _feedback_out(r: SeminarFeedback, lead: Optional[Lead] = None) -> dict:
     return {
         "id": r.id, "lead_id": r.lead_id, "seminar_date": r.seminar_date,
         "full_name": r.full_name, "phone": r.phone, "walk_in": bool(r.walk_in),
-        "answers": r.answers or {}, "labels": r.labels or {},
+        # keys starting with "_" are internal (QR form session / raw clicks): not shown in the CRM
+        "answers": {k: v for k, v in (r.answers or {}).items() if not str(k).startswith("_")},
+        "labels": {k: v for k, v in (r.labels or {}).items() if not str(k).startswith("_")},
         "lead_status": lead.status if lead else None,
         "created_at": r.created_at.isoformat() if r.created_at else None,
     }

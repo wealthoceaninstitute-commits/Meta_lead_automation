@@ -7,7 +7,7 @@ def _fields(client):
 
 
 def test_default_questions_match_printed_form(client):
-    f = _fields(client)
+    f = {k: v for k, v in _fields(client).items() if v["is_active"]}   # hidden QR-form questions are extra
     assert list(f) == ["profession", "seminar_experience", "interested_course", "time_to_join",
                        "eye_opener", "referrals", "comments"]
     assert f["seminar_experience"]["options"][0] == "Very Good"

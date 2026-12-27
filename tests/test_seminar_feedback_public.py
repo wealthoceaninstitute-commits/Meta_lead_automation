@@ -71,8 +71,9 @@ def test_click_after_sending_goes_to_journey_and_note(client, dbs):
                                "course": "Panchajanya"}}, "/public/seminar-feedback/event")
     dbs.expire_all()
     fb = dbs.get(SeminarFeedback, d["id"])
-    assert fb.answers["journey"][-2].endswith("Tapped Pay now (QR shown) · Panchajanya ₹1,000")
-    assert fb.answers["journey"][-1].startswith("2:40 · Sent payment details")
+    lines = fb.answers["journey"].split("\n")
+    assert lines[-2].endswith("Tapped Pay now (QR shown)  (Panchajanya ₹1,000)")
+    assert lines[-1].startswith(" 2:40   Sent payment details")
     assert "Offer & payment screen: 2 min 0 s" in fb.answers["time_spent"]
     assert "412345678901" in fb.answers["payment"]
     assert dbs.query(FollowUp).filter_by(lead_id=d["lead_id"]).count() == 3
@@ -114,10 +115,17 @@ def test_personal_upi_qr(client):
 def test_time_spent_per_section(client, dbs):
     d = _post(client, dict(FORM, referrals=[])).json()
     fb = dbs.get(SeminarFeedback, d["id"])
-    assert fb.answers["time_spent"] == ["Welcome screen: 5 s", "Name, mobile & profession: 30 s",
-                                        "Referrals, feeling & comments: 5 s", "Total: 40 s"]
-    assert fb.answers["journey"][0] == "0:00 · Opened form"
+    assert fb.answers["time_spent"].split("\n") == ["Welcome screen: 5 s", "Name, mobile & profession: 30 s",
+                                                     "Referrals, feeling & comments: 5 s", "Total: 40 s"]
+    assert fb.answers["journey"].split("\n")[0] == " 0:00   Opened form"
     assert fb.labels["time_spent"] == "Time spent per section"
+    out = [r for r in client.get("/feedback").json()["rows"] if r["id"] == d["id"]][0]
+    assert not any(k.startswith("_") for k in out["answers"])
+    from app.seminar_feedback_public import _register_hidden_fields
+    _register_hidden_fields()
+    f = {x["key"]: x for x in client.get("/feedback/fields").json()["rows"]}
+    assert f["journey"]["is_active"] is False and f["register_today"]["label"].startswith("Register today")
+    assert f["seminar_experience"]["is_active"] is True
 
 
 def test_upi_qr_png_download(client):

@@ -73,7 +73,7 @@ LABELS = [
     ("payment", "Payment"),
     ("entered_by", "Entered by"),
     ("time_spent", "Time spent per section"),
-    ("journey", "Click journey"),
+    ("journey", "Timeline (min:sec from opening the form)"),
 ]
 KEY_EVENTS = ("Tapped Pay now", "Tapped I have paid", "Sent payment details", "Asked about payment",
               "Wants to talk to a mentor", "Wants to discuss payment", "Tapped Call")
@@ -195,8 +195,8 @@ def _render_journey(answers: dict) -> None:
     if not raw:
         answers.pop("journey", None); answers.pop("time_spent", None)
         return
-    answers["journey"] = [f"{_clock(e.get('t', 0))} · {e.get('ev', '')}" + (f" · {e['info']}" if e.get("info") else "")
-                          for e in raw]
+    answers["journey"] = "\n".join(f"{_clock(e.get('t', 0)):>5}   {e.get('ev', '')}" + (f"  ({e['info']})" if e.get("info") else "")
+                                    for e in raw)
     first = {}
     for e in raw:
         first.setdefault(e.get("ev"), int(e.get("t") or 0))
@@ -210,7 +210,7 @@ def _render_journey(answers: dict) -> None:
         if last > first["Submitted feedback"]:
             spent.append(f"Offer & payment screen: {_dur(last - first['Submitted feedback'])}")
         spent.append(f"Total: {_dur(last - int(raw[0].get('t') or 0))}")
-    answers["time_spent"] = spent
+    answers["time_spent"] = "\n".join(spent)
 
 
 def _journey(v: Any) -> list[dict]:
@@ -401,8 +401,9 @@ def _fix_old_journeys() -> None:
             for r in db.query(SeminarFeedback).filter(SeminarFeedback.created_at >= since).all():
                 a = dict(r.answers or {})
                 j = a.get("journey")
-                if isinstance(j, list) and j and isinstance(j[0], dict):
-                    a["_journey"] = j
+                if (isinstance(j, list) and j) or isinstance(a.get("time_spent"), list):
+                    if isinstance(j, list) and j and isinstance(j[0], dict):
+                        a["_journey"] = j
                     _render_journey(a)
                     lb = dict(r.labels or {})
                     for k in ("time_spent", "journey"):
@@ -414,5 +415,30 @@ def _fix_old_journeys() -> None:
             if changed:
                 db.commit()
                 print(f"[seminar-feedback] made {changed} old click journeys readable", flush=True)
+        _register_hidden_fields()
     except Exception as exc:  # never block startup
         print(f"[seminar-feedback] journey fix skipped: {type(exc).__name__}: {exc}", flush=True)
+
+
+def _register_hidden_fields() -> None:
+    """The QR form's own questions, added as HIDDEN questions on CRM → Feedback → Form fields, so the
+    CRM shows them with their proper label (not "removed question"). Hidden = never asked on the
+    CRM's New feedback screen. Only missing keys are added; nothing existing is changed."""
+    from .db import SessionLocal
+    from .feedback_routes import seed_feedback_fields
+    from .models import FeedbackField
+    with SessionLocal() as db:
+        seed_feedback_fields(db)                      # keep the printed-form questions if the table is new
+        have = {k for (k,) in db.query(FeedbackField.key).all()}
+        base = (db.query(func.max(FeedbackField.sort_order)).scalar() or 0) + 10
+        n = 0
+        for key, label in LABELS:
+            if key in have or key in ("seminar_experience", "eye_opener", "interested_course", "referrals",
+                                      "comments", "profession"):
+                continue
+            db.add(FeedbackField(key=key, label=label, is_active=False, required=False, sort_order=base + n * 10,
+                                 field_type="textarea" if key in ("journey", "time_spent", "work_details") else "text"))
+            n += 1
+        if n:
+            db.commit()
+            print(f"[seminar-feedback] added {n} hidden QR-form questions to Form fields", flush=True)
