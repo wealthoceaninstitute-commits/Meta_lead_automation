@@ -475,7 +475,7 @@ $('helpOpts').addEventListener('click',e=>{const b=e.target.closest('.hlp');if(!
     cash:`I would like to pay ${amt||'the fee'} by cash at the desk for ${cn}. Please guide me.`,
     assist:`I need assistance with ${cn}. Please call me.`,other:`I have a question about ${cn}. Please call me.`}[h];
   track('Help request · '+head,cn);sendMsg([head+(ks.length?' · '+cn:''),'',...who(),'',line].join('\n'))});
-$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','','','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
+$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','Chose courses','Answered register question','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
 $('back').onclick=()=>{st.step=Math.max(0,st.step-1);render();window.scrollTo(0,0)};
 $('lEN').onclick=()=>{st.lang='en';try{localStorage.setItem('woi_lang','en')}catch(e){}render()};
 $('lKN').onclick=()=>{st.lang='kn';try{localStorage.setItem('woi_lang','kn')}catch(e){}render()};

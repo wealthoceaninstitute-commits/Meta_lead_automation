@@ -71,6 +71,7 @@ LABELS = [
     ("language", "Form language"),
     ("payment", "Payment"),
     ("entered_by", "Entered by"),
+    ("time_spent", "Time spent per section"),
     ("journey", "Click journey"),
 ]
 KEY_EVENTS = ("Tapped Pay now", "Tapped I have paid", "Sent payment details", "Asked about payment",
@@ -163,6 +164,46 @@ def _payment_text(p: Any) -> str:
     return " · ".join(b for b in bits if b)
 
 
+SECTIONS = [("Started", "Welcome screen"), ("Filled details", "Name, mobile & profession"),
+            ("Rated seminar", "Seminar rating & eye-opener"), ("Chose courses", "Course choice"),
+            ("Answered register question", "Register-today question"),
+            ("Submitted feedback", "Referrals, feeling & comments")]
+
+
+def _dur(sec: int) -> str:
+    sec = max(0, int(sec))
+    return f"{sec // 60} min {sec % 60} s" if sec >= 60 else f"{sec} s"
+
+
+def _clock(sec: int) -> str:
+    return f"{sec // 60}:{sec % 60:02d}"
+
+
+def _render_journey(answers: dict) -> None:
+    """Turn the raw clicks (answers['_journey']) into two readable lists for the CRM:
+    time spent per section, and the click journey with timestamps."""
+    raw = [e for e in answers.get("_journey") or [] if isinstance(e, dict)]
+    if not raw:
+        answers.pop("journey", None); answers.pop("time_spent", None)
+        return
+    answers["journey"] = [f"{_clock(e.get('t', 0))} · {e.get('ev', '')}" + (f" · {e['info']}" if e.get("info") else "")
+                          for e in raw]
+    first = {}
+    for e in raw:
+        first.setdefault(e.get("ev"), int(e.get("t") or 0))
+    spent, prev = [], int(raw[0].get("t") or 0)
+    for ev, label in SECTIONS:
+        if ev in first:
+            spent.append(f"{label}: {_dur(first[ev] - prev)}")
+            prev = first[ev]
+    if "Submitted feedback" in first:
+        last = max(int(e.get("t") or 0) for e in raw)
+        if last > first["Submitted feedback"]:
+            spent.append(f"Offer & payment screen: {_dur(last - first['Submitted feedback'])}")
+        spent.append(f"Total: {_dur(last - int(raw[0].get('t') or 0))}")
+    answers["time_spent"] = spent
+
+
 def _journey(v: Any) -> list[dict]:
     out = []
     for e in (v or [])[:MAX_JOURNEY] if isinstance(v, list) else []:
@@ -235,9 +276,10 @@ async def submit_feedback(request: Request, db: Session = Depends(get_db)):
         "language": _s(data.get("language"), 20),
         "payment": _payment_text(data.get("payment")),
         "entered_by": _s(data.get("entered_by"), 80) if paper else "",
-        "journey": _journey(data.get("journey")),
+        "_journey": _journey(data.get("journey")),
     }
     answers = {k: v for k, v in answers.items() if v not in ("", [], None)}
+    _render_journey(answers)
     labels = {k: lbl for k, lbl in LABELS if k in answers}
     answers["_ref"], answers["_sid"] = ref or None, sid or None
 
@@ -292,15 +334,17 @@ async def feedback_event(request: Request, db: Session = Depends(get_db)):
     if not row:
         return {"ok": True, "stored": False}                  # form not sent yet: its journey carries this click
     answers = dict(row.answers or {})
-    journey = list(answers.get("journey") or [])[: MAX_JOURNEY - 1]
+    old = answers.get("_journey") or [e for e in answers.get("journey") or [] if isinstance(e, dict)]
+    journey = list(old)[: MAX_JOURNEY - 1]
     t = data.get("t")
     journey.append({"t": int(t) if str(t or "").isdigit() else 0, "ev": ev, "info": info})
-    answers["journey"] = journey
+    answers["_journey"] = journey
+    _render_journey(answers)
     pay = _payment_text(data.get("payment"))
     if pay:
         answers["payment"] = "; ".join(x for x in (answers.get("payment"), pay) if x)
     labels = dict(row.labels or {})
-    for k in ("journey", "payment"):
+    for k in ("time_spent", "journey", "payment"):
         if k in answers:
             labels[k] = dict(LABELS)[k]
     row.answers, row.labels = answers, labels
@@ -312,3 +356,31 @@ async def feedback_event(request: Request, db: Session = Depends(get_db)):
               "Seminar offer screen")
     db.commit()
     return {"ok": True, "stored": True}
+
+
+@router.on_event("startup")
+def _fix_old_journeys() -> None:
+    """Rows saved before the readable journey: move raw clicks to _journey and render them."""
+    try:
+        from .db import SessionLocal
+        with SessionLocal() as db:
+            since = datetime.now(timezone.utc) - timedelta(days=30)
+            changed = 0
+            for r in db.query(SeminarFeedback).filter(SeminarFeedback.created_at >= since).all():
+                a = dict(r.answers or {})
+                j = a.get("journey")
+                if isinstance(j, list) and j and isinstance(j[0], dict):
+                    a["_journey"] = j
+                    _render_journey(a)
+                    lb = dict(r.labels or {})
+                    for k in ("time_spent", "journey"):
+                        if k in a:
+                            lb[k] = dict(LABELS)[k]
+                    r.answers, r.labels = a, lb
+                    flag_modified(r, "answers"); flag_modified(r, "labels")
+                    changed += 1
+            if changed:
+                db.commit()
+                print(f"[seminar-feedback] made {changed} old click journeys readable", flush=True)
+    except Exception as exc:  # never block startup
+        print(f"[seminar-feedback] journey fix skipped: {type(exc).__name__}: {exc}", flush=True)

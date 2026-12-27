@@ -11,7 +11,8 @@ FORM = {
     "register_today": "Yes, register me today with the offer", "feeling": "Excited",
     "referrals": [{"name": "Anu", "phone": "9000000001"}, {"name": "", "phone": ""}],
     "comments": "Great", "language": "English",
-    "journey": [{"t": 0, "ev": "Opened form", "info": ""}, {"t": 40, "ev": "Submitted feedback", "info": ""}],
+    "journey": [{"t": 0, "ev": "Opened form", "info": ""}, {"t": 5, "ev": "Started", "info": ""},
+                {"t": 35, "ev": "Filled details", "info": ""}, {"t": 40, "ev": "Submitted feedback", "info": ""}],
 }
 
 
@@ -70,7 +71,9 @@ def test_click_after_sending_goes_to_journey_and_note(client, dbs):
                                "course": "Panchajanya"}}, "/public/seminar-feedback/event")
     dbs.expire_all()
     fb = dbs.get(SeminarFeedback, d["id"])
-    assert [e["ev"] for e in fb.answers["journey"]][-2:] == ["Tapped Pay now (QR shown)", "Sent payment details for receipt"]
+    assert fb.answers["journey"][-2].endswith("Tapped Pay now (QR shown) · Panchajanya ₹1,000")
+    assert fb.answers["journey"][-1].startswith("2:40 · Sent payment details")
+    assert "Offer & payment screen: 2 min 0 s" in fb.answers["time_spent"]
     assert "412345678901" in fb.answers["payment"]
     assert dbs.query(FollowUp).filter_by(lead_id=d["lead_id"]).count() == 3
 
@@ -106,3 +109,12 @@ def test_personal_upi_qr(client):
     r = client.get("/public/upi-qr", params={"amount": 1000, "note": "WOI 9876543210 Panchajanya"})
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
     assert client.get("/public/upi-qr", params={"amount": 5}).status_code == 400
+
+
+def test_time_spent_per_section(client, dbs):
+    d = _post(client, dict(FORM, referrals=[])).json()
+    fb = dbs.get(SeminarFeedback, d["id"])
+    assert fb.answers["time_spent"] == ["Welcome screen: 5 s", "Name, mobile & profession: 30 s",
+                                        "Referrals, feeling & comments: 5 s", "Total: 40 s"]
+    assert fb.answers["journey"][0] == "0:00 · Opened form"
+    assert fb.labels["time_spent"] == "Time spent per section"
