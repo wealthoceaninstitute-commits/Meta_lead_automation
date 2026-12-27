@@ -96,7 +96,7 @@ UPI_AMOUNTS = {99, 1000, 1999}
 
 
 @router.get("/public/upi-qr", include_in_schema=False)
-def upi_qr(amount: int, note: str = ""):
+def upi_qr(amount: int, note: str = "", format: str = "svg", download: int = 0):
     """Only the institute's own UPI ID and the seminar amounts: the QR can't be used for anything else."""
     from urllib.parse import quote
     from fastapi.responses import Response
@@ -106,8 +106,13 @@ def upi_qr(amount: int, note: str = ""):
     tn = re.sub(r"[^A-Za-z0-9 .:/+-]", "", note or "")[:60].strip() or "Seminar booking"
     uri = (f"upi://pay?pa={UPI_ID}&pn={quote(UPI_NAME)}&am={amount}.00&cu=INR&tn={quote(tn)}")
     buf = io.BytesIO()
-    segno.make(uri, error="m").save(buf, kind="svg", scale=8, border=2, dark="#000", light="#fff")
-    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+    png = format == "png"
+    segno.make(uri, error="m").save(buf, kind="png" if png else "svg", scale=12 if png else 8, border=4,
+                                    dark="#000", light="#fff")
+    headers = {"Cache-Control": "public, max-age=86400"}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="Wealth_Ocean_Institute_Payment_QR_{amount}.png"'
+    return Response(buf.getvalue(), media_type="image/png" if png else "image/svg+xml", headers=headers)
 
 
 def _s(v: Any, n: int = 255) -> str:

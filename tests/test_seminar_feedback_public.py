@@ -118,3 +118,9 @@ def test_time_spent_per_section(client, dbs):
                                         "Referrals, feeling & comments: 5 s", "Total: 40 s"]
     assert fb.answers["journey"][0] == "0:00 · Opened form"
     assert fb.labels["time_spent"] == "Time spent per section"
+
+
+def test_upi_qr_png_download(client):
+    r = client.get("/public/upi-qr", params={"amount": 99, "note": "WOI 9876543210 MF Yatra", "format": "png", "download": 1})
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"
+    assert "attachment" in r.headers["content-disposition"]
