@@ -321,17 +321,22 @@ function validate(){
   if(st.step===5){let bad=false;for(let i=0;i<3;i++){const p=digits($('rp'+i).value);if(p&&!/^[6-9]\d{9}$/.test(p))bad=true}set('eRf',bad?L.eRef:'');set('eTh',st.think<0&&!$('thinkO').value.trim()?L.eTh:'')}
   return ok;
 }
+function who(){const ph=digits($('ph').value);return [`Name: ${$('nm').value.trim()}`,`Mobile: ${ph.slice(0,5)} ${ph.slice(5)}`]}
 function message(){
-  const name=$('nm').value.trim(),ph=digits($('ph').value);
   let prof=st.prof===7?$('profO').value.trim():EN.profs[st.prof];
-  if(EN.subs[st.prof]&&st.sub>=0)prof+=' · '+(st.sub===6?$('subO').value.trim():EN.subs[st.prof][st.sub]);
-  const feel=[st.think>=0?EN.thinks[st.think]:'',$('thinkO').value.trim()].filter(Boolean).join(' · ');
-  const crs=[...st.crs].map(k=>EN.crs.find(c=>c[0]===k)[1]).join(', ');
-  const eyes=[...st.eyes].map(i=>EN.eyes[i]);const ey=$('eye').value.trim();if(ey)eyes.push(ey);
-  const refs=[0,1,2].map(i=>[$('rn'+i).value.trim(),digits($('rp'+i).value)]).filter(r=>r[0]||r[1]).map((r,i)=>`${i+1}. ${r[0]||'-'} · ${r[1]||'-'}`);
+  if(EN.subs[st.prof]&&st.sub>=0)prof+=' ('+(st.sub===6?$('subO').value.trim():EN.subs[st.prof][st.sub])+')';
+  const crs=[...st.crs].filter(k=>k!=='none').map(k=>EN.crs.find(c=>c[0]===k)[1]);
+  const nref=[0,1,2].filter(i=>$('rn'+i).value.trim()||digits($('rp'+i).value)).length;
   const d=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-  return ['#SeminarFeedback · '+d,'','Name: '+name,'Mobile: +91 '+ph+(st.wa===1?' (no WhatsApp: please call/SMS)':' (WhatsApp)'),'Profession: '+prof,'Work details: '+($('profD').value.trim()||'-'),'Seminar: '+EN.exp[st.exp],'Course interest: '+crs,'Register today?: '+EN.when[st.when],
-    'Eye-opener: '+(eyes.join('; ')||'-'),'Referrals: '+(refs.length?'\n'+refs.join('\n'):'-'),'Feeling now: '+(feel||'-'),'Comments: '+($('cm').value.trim()||'-'),'Language: '+(st.lang==='kn'?'Kannada':'English'),'Session: '+SID,'','Journey:\n'+journeyText()].join('\n');
+  const close=!crs.length?'I have not decided on a course yet. Please share the details.':
+    ['I would like to register today with the seminar offer. Please share the next step.',
+     'I would like to talk to a mentor before registering.',
+     'I will decide in 2–3 days. Please share the course details.',
+     'Please keep me updated about upcoming sessions.'][st.when]||'Please share the next step.';
+  const cm=$('cm').value.trim();
+  return [`Seminar Feedback · ${d}`,'',...who(),`Profession: ${prof}`,`Seminar: ${EN.exp[st.exp]}`,
+    `Interested in: ${crs.length?crs.join(', '):'Not decided yet'}`,...(nref?[`Referred: ${nref} friend${nref>1?'s':''}`]:[]),...(cm?[`Comment: ${cm.slice(0,160)}`]:[]),
+    '',close].join('\n');
 }
 const wa=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
 function sendMsg(t){if(st.wa===1){const a=document.createElement('a');a.href='sms:+919741308822?&body='+encodeURIComponent(t);document.body.appendChild(a);a.click();a.remove()}else openWA(t)}
@@ -370,13 +375,13 @@ function renderOffers(){
 $('offers').addEventListener('click',e=>{
   const c=e.target.closest('.cp');if(c){try{navigator.clipboard.writeText(c.dataset.v).then(()=>{c.textContent=tr().copied},()=>{})}catch(_){}}
   const pn=e.target.closest('.pnow');if(pn){const el=$('pay-'+pn.dataset.k);el.style.display=el.style.display==='none'?'block':'none';if(el.style.display==='block')el.scrollIntoView({behavior:'smooth',block:'center'})}
-  const ap=e.target.closest('.askp');if(ap){const o=EN.off[ap.dataset.k];sendMsg(`#PaymentQuestion · ${o[0]}\nName: ${$('nm').value.trim()}\nMobile: +91 ${digits($('ph').value)}\nI'm interested in ${o[0]} and have a question about payment.`)}
+  const ap=e.target.closest('.askp');if(ap){const o=EN.off[ap.dataset.k];sendMsg(['Payment Question · '+o[0],'',...who(),'','I am interested in '+o[0]+' and have a question about the payment. Please call me.'].join('\n'))}
   const p=e.target.closest('.paid');if(p){const r=$('rc-'+p.dataset.k);r.style.display='block';p.style.display='none';$('utr-'+p.dataset.k).focus()}
   const sr=e.target.closest('.sendrc');if(sr){const k=sr.dataset.k,L=tr(),b=BILL[k],o=EN.off[k],utr=$('utr-'+k).value.trim(),ph=digits($('ph').value),nm=$('nm').value.trim();
     const d=new Date(),no='WOI-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+ph.slice(-4)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
     const tm=d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
     track('Sent payment details for receipt','UTR '+(utr||'not given'),{payment:{amount:b.adv,mode:'UPI',ref:utr,slip_no:no,course:o[0]}});
-    sendMsg(`#Payment · ${o[0]} · ${inr(b.adv)}\nSlip: ${no}\nName: ${nm}\nMobile: +91 ${ph}\nUTR / ref: ${utr||'-'}\nTime: ${tm}\nPlease share my receipt. (Payment screenshot attached)\nSession: ${SID}\n\nJourney:\n${journeyText()}`);
+    sendMsg(['Payment Done · '+o[0],'',...who(),`Amount: ${inr(b.adv)}${b.offer+(b.add||0)-b.adv?' (advance)':''}`,`UTR: ${utr||'see screenshot'}`,`Slip no: ${no}`,'','Please share my receipt. Payment screenshot attached.'].join('\n'));
     paidK.add(k);$('rcTop').style.display='block';
     $('slip-'+k).innerHTML=`<div class="slip"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${esc(L.slipH)}</b><span style="font-size:12px">Wealth Ocean Institute</span></div><div style="font-size:13px;margin-top:8px">${esc(L.slipNo)}</div><div class="no">${no}</div><div style="margin-top:8px;font-size:15px;line-height:1.6">${esc(nm)} · +91 ${ph}<br>${esc(L.off[k][0])}<br>${esc(L.amt)}: <b style="font-size:20px">${inr(b.adv)}</b><br>UTR: ${esc(utr||'-')} · ${tm}</div><p style="margin:10px 0 0;font-weight:700;color:#b3361f">${esc(L.slipNote)}</p></div>`;
     sr.parentElement.style.display='none';$('slip-'+k).scrollIntoView({behavior:'smooth',block:'center'})}
@@ -463,8 +468,8 @@ track('Opened form');
 $('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','','','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){sendMsg(message());crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
 $('back').onclick=()=>{st.step=Math.max(0,st.step-1);render();window.scrollTo(0,0)};
 $('resend').onclick=()=>sendMsg(message());
-$('talk').onclick=()=>sendMsg(`#TalkToMentor\nName: ${$('nm').value.trim()}\nMobile: +91 ${digits($('ph').value)}\nI'd like to talk to a mentor about the courses.`);
-$('discuss').onclick=()=>sendMsg(`#PaymentQuestion\nName: ${$('nm').value.trim()}\nMobile: +91 ${digits($('ph').value)}\nI'd like to discuss payment options (part payment / timing) with a mentor.`);
+$('talk').onclick=()=>sendMsg(['Talk to a Mentor','',...who(),'','I would like to talk to a mentor about the courses. Please call me.'].join('\n'));
+$('discuss').onclick=()=>sendMsg(['Payment Options','',...who(),'','I would like to discuss payment options with a mentor. Please call me.'].join('\n'));
 $('lEN').onclick=()=>{st.lang='en';try{localStorage.setItem('woi_lang','en')}catch(e){}render()};
 $('lKN').onclick=()=>{st.lang='kn';try{localStorage.setItem('woi_lang','kn')}catch(e){}render()};
 $('ph').addEventListener('input',e=>{e.target.value=digits(e.target.value).slice(0,10)});
