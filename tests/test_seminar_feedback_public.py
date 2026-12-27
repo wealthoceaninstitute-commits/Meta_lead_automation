@@ -100,3 +100,9 @@ def test_crm_feedback_list_shows_qr_rows(client):
 def test_form_page_is_served(client):
     r = client.get("/feedback-form")
     assert r.status_code == 200 and "Wealth Ocean Institute" in r.text and "/public/seminar-feedback" in r.text
+
+
+def test_personal_upi_qr(client):
+    r = client.get("/public/upi-qr", params={"amount": 1000, "note": "WOI 9876543210 Panchajanya"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg")
+    assert client.get("/public/upi-qr", params={"amount": 5}).status_code == 400

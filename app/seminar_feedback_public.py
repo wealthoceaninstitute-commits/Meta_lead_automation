@@ -14,6 +14,8 @@ both appear in one list; each answer is stored with its own label, so the CRM sh
 
 The form page itself lives in app/seminar_feedback_form/index.html and is served by this backend:
   GET  /feedback-form                    the QR form (put this link in the seminar QR code)
+  GET  /public/upi-qr?amount=&note=      personal UPI QR (SVG) with the attendee's mobile + course in the
+                                         payment note, so the Kotak credit shows whose payment it is
                                          desk mode for typing paper forms: /feedback-form?desk
 
 Public, no login (the form runs in the attendee's browser, so no secret can be kept there):
@@ -26,6 +28,7 @@ Nothing else is touched: no existing table, column, route or WhatsApp flow chang
 """
 from __future__ import annotations
 
+import io
 import json
 import re
 import time
@@ -85,6 +88,25 @@ def feedback_form_page():
     except OSError:
         raise HTTPException(404, "Feedback form file is missing")
     return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+UPI_ID, UPI_NAME = "7026282270@kotak", "WOI EDUCATIONAL INSTITUTE LLP"
+UPI_AMOUNTS = {99, 1000, 1999}
+
+
+@router.get("/public/upi-qr", include_in_schema=False)
+def upi_qr(amount: int, note: str = ""):
+    """Only the institute's own UPI ID and the seminar amounts: the QR can't be used for anything else."""
+    from urllib.parse import quote
+    from fastapi.responses import Response
+    import segno
+    if amount not in UPI_AMOUNTS:
+        raise HTTPException(400, "Unknown amount")
+    tn = re.sub(r"[^A-Za-z0-9 .:/+-]", "", note or "")[:60].strip() or "Seminar booking"
+    uri = (f"upi://pay?pa={UPI_ID}&pn={quote(UPI_NAME)}&am={amount}.00&cu=INR&tn={quote(tn)}")
+    buf = io.BytesIO()
+    segno.make(uri, error="m").save(buf, kind="svg", scale=8, border=2, dark="#000", light="#fff")
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def _s(v: Any, n: int = 255) -> str:
