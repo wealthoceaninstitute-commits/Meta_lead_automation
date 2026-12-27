@@ -1,0 +1,292 @@
+"""
+Seminar feedback form (QR on the screen) → CRM.
+
+The scannable feedback form (attendee's own phone) and its desk mode (staff typing a paper form)
+post here. Rows go into the SAME `seminar_feedbacks` table as the CRM's Seminar Feedback page, so
+both appear in one list; each answer is stored with its own label, so the CRM shows it as is.
+
+* The attendee becomes / updates a LEAD (status "Attended"); a phone number already in the CRM is
+  never duplicated: a follow-up note is added to that lead instead.
+* Referred friends become leads (campaign "Seminar referral"), as on the CRM page.
+* After the form is sent, clicks on the offer screen (Pay now, I have paid + UTR, Ask about payment,
+  Talk to a mentor, left the page / came back) are added to the same row's journey; the payment
+  ones also become a follow-up note so the team sees who to check and call.
+
+The form page itself lives in app/seminar_feedback_form/index.html and is served by this backend:
+  GET  /feedback-form                    the QR form (put this link in the seminar QR code)
+                                         desk mode for typing paper forms: /feedback-form?desk
+
+Public, no login (the form runs in the attendee's browser, so no secret can be kept there):
+  POST /public/seminar-feedback          one filled form           (rate-limited, honeypot, de-duplicated)
+  POST /public/seminar-feedback/event    one click after sending   (rate-limited)
+Both read the body as JSON whatever the Content-Type, so the page can post with mode "no-cors"
+from wealthoceaninstitute.co.in or any other host without a CORS change.
+
+Nothing else is touched: no existing table, column, route or WhatsApp flow changes.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from collections import defaultdict, deque
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Optional
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from .db import get_db
+from .models import FollowUp, Lead, SeminarFeedback
+from .utils import clean_phone
+
+router = APIRouter(tags=["seminar-feedback-form"])
+
+IP_LIMIT, IP_WINDOW = 400, 3600          # a seminar hall shares one Wi-Fi address; desk mode types many forms
+_ip_hits: dict[str, deque] = defaultdict(deque)
+MAX_JOURNEY = 200
+
+# answer key → label shown in the CRM (order = order on screen)
+LABELS = [
+    ("channel", "Filled on"),
+    ("whatsapp", "Uses WhatsApp"),
+    ("profession", "Profession"),
+    ("profession_type", "Type of job / business / profession"),
+    ("work_details", "Role / work comments"),
+    ("seminar_experience", "Seminar Experience"),
+    ("eye_opener", "One Eye Opener from seminar"),
+    ("interested_course", "Interested to opt for course"),
+    ("register_today", "Register today and take the offer?"),
+    ("feeling", "Feeling now (one word)"),
+    ("referrals", "Friend or relative who will benefit from this seminar"),
+    ("comments", "Comments (If any)"),
+    ("language", "Form language"),
+    ("payment", "Payment"),
+    ("entered_by", "Entered by"),
+    ("journey", "Click journey"),
+]
+KEY_EVENTS = ("Tapped Pay now", "Tapped I have paid", "Sent payment details", "Asked about payment",
+              "Wants to talk to a mentor", "Wants to discuss payment", "Tapped Call")
+
+
+FORM_FILE = Path(__file__).parent / "seminar_feedback_form" / "index.html"
+
+
+@router.get("/feedback-form", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/feedback-form/", response_class=HTMLResponse, include_in_schema=False)
+def feedback_form_page():
+    try:
+        html = FORM_FILE.read_text(encoding="utf-8")
+    except OSError:
+        raise HTTPException(404, "Feedback form file is missing")
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
+def _s(v: Any, n: int = 255) -> str:
+    return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
+
+
+def _ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for") or request.headers.get("x-client-ip") or ""
+    return (fwd or (request.client.host if request.client else "") or "?").split(",")[0].strip()
+
+
+def _rate_limited(ip: str) -> bool:
+    now = time.time()
+    hits = _ip_hits[ip]
+    while hits and now - hits[0] > IP_WINDOW:
+        hits.popleft()
+    if len(hits) >= IP_LIMIT:
+        return True
+    hits.append(now)
+    return False
+
+
+async def _body(request: Request) -> dict:
+    raw = await request.body()
+    try:
+        data = json.loads(raw.decode("utf-8") or "{}")
+    except Exception:
+        raise HTTPException(400, "Body must be JSON")
+    if not isinstance(data, dict):
+        raise HTTPException(400, "Body must be a JSON object")
+    return data
+
+
+def _mobile(raw: Any) -> str:
+    digits = re.sub(r"\D+", "", str(raw or ""))
+    ten = digits[-10:]
+    if len(digits) < 10 or not re.fullmatch(r"[6-9]\d{9}", ten):
+        raise HTTPException(422, "Enter a valid 10-digit Indian mobile number")
+    return clean_phone(ten)
+
+
+def _list(v: Any, n: int = 20) -> list[str]:
+    return [_s(x, 200) for x in (v or []) if _s(x, 200)][:n] if isinstance(v, list) else []
+
+
+def _payment_text(p: Any) -> str:
+    if not isinstance(p, dict) or not p.get("amount"):
+        return ""
+    bits = [f"₹{p.get('amount')}", _s(p.get("mode"), 20), _s(p.get("course"), 80)]
+    if p.get("ref"):
+        bits.append("UTR/receipt " + _s(p.get("ref"), 40))
+    if p.get("slip_no"):
+        bits.append("slip " + _s(p.get("slip_no"), 40))
+    return " · ".join(b for b in bits if b)
+
+
+def _journey(v: Any) -> list[dict]:
+    out = []
+    for e in (v or [])[:MAX_JOURNEY] if isinstance(v, list) else []:
+        if isinstance(e, dict) and _s(e.get("ev"), 120):
+            out.append({"t": int(e.get("t") or 0) if str(e.get("t") or "0").isdigit() else 0,
+                        "ev": _s(e.get("ev"), 120), "info": _s(e.get("info"), 160)})
+    return out
+
+
+def _find_row(db: Session, phone: str, sid: str) -> Optional[SeminarFeedback]:
+    if not sid:
+        return None
+    since = datetime.now(timezone.utc) - timedelta(days=3)
+    for r in (db.query(SeminarFeedback).filter(SeminarFeedback.phone == phone, SeminarFeedback.created_at >= since)
+              .order_by(SeminarFeedback.id.desc()).limit(20).all()):
+        if (r.answers or {}).get("_sid") == sid or (r.answers or {}).get("_ref") == sid:
+            return r
+    return None
+
+
+def _note(db: Session, lead: Lead, text: str, remarks: str) -> None:
+    n = db.query(func.count(FollowUp.id)).filter(FollowUp.lead_id == lead.id).scalar() or 0
+    db.add(FollowUp(lead_id=lead.id, followup_no=n + 1, followup_date=date.today().isoformat(),
+                    response=text[:4000], remarks=remarks[:500]))
+
+
+@router.post("/public/seminar-feedback")
+async def submit_feedback(request: Request, db: Session = Depends(get_db)):
+    data = await _body(request)
+    if _s(data.get("website")):                               # honeypot: pretend success, store nothing
+        return {"ok": True, "id": None}
+    if _rate_limited(_ip(request)):
+        raise HTTPException(429, "Too many forms from this connection. Please try again later.")
+
+    name = _s(data.get("name"))
+    if len(name) < 2:
+        raise HTTPException(422, "Please enter your full name")
+    phone = _mobile(data.get("phone"))
+    paper = data.get("channel") == "paper"
+    ref = _s(data.get("client_ref") or data.get("id"), 64)
+    sid = _s(data.get("session_id"), 64) or ref
+    seminar_date = _s(data.get("seminar_date"), 10) or date.today().isoformat()
+    try:
+        date.fromisoformat(seminar_date)
+    except ValueError:
+        seminar_date = date.today().isoformat()
+
+    if ref and _find_row(db, phone, ref):                      # offline queue sent the same form again
+        return {"ok": True, "duplicate": True}
+
+    refs = []
+    for r in (data.get("referrals") or [])[:10] if isinstance(data.get("referrals"), list) else []:
+        if isinstance(r, dict) and (_s(r.get("name")) or _s(r.get("phone"))):
+            ph = re.sub(r"\D+", "", str(r.get("phone") or ""))[-10:]
+            refs.append({"name": _s(r.get("name"), 120), "phone": clean_phone(ph) if len(ph) == 10 else ""})
+
+    answers: dict[str, Any] = {
+        "channel": "Paper form (typed at desk)" if paper else "Phone (QR form)",
+        "whatsapp": "Yes" if data.get("whatsapp", True) else "No: call / SMS",
+        "profession": _s(data.get("profession"), 80),
+        "profession_type": _s(data.get("profession_type"), 80),
+        "work_details": _s(data.get("work_details"), 200),
+        "seminar_experience": _s(data.get("seminar_rating"), 80),
+        "eye_opener": "; ".join(_list(data.get("eye_openers"))),
+        "interested_course": _list(data.get("courses")),
+        "register_today": _s(data.get("register_today"), 120),
+        "feeling": _s(data.get("feeling"), 120),
+        "referrals": refs,
+        "comments": _s(data.get("comments"), 1000),
+        "language": _s(data.get("language"), 20),
+        "payment": _payment_text(data.get("payment")),
+        "entered_by": _s(data.get("entered_by"), 80) if paper else "",
+        "journey": _journey(data.get("journey")),
+    }
+    answers = {k: v for k, v in answers.items() if v not in ("", [], None)}
+    labels = {k: lbl for k, lbl in LABELS if k in answers}
+    answers["_ref"], answers["_sid"] = ref or None, sid or None
+
+    lead = db.query(Lead).filter(Lead.phone == phone).order_by(Lead.created_at.desc()).first()
+    walk_in = lead is None
+    if not lead:
+        lead = Lead(full_name=name, phone=phone, source="manual",
+                    campaign_name="Seminar feedback (paper)" if paper else "Seminar feedback (QR form)",
+                    platform="Walk-in" if paper else "Seminar QR", status="New",
+                    session_date=seminar_date, sync_status="ok",
+                    raw={"source": "feedback_form_paper" if paper else "feedback_form_qr"})
+        db.add(lead)
+        db.flush()
+    elif not lead.full_name:
+        lead.full_name = name
+    lead.status = "Attended"
+
+    fb = SeminarFeedback(lead_id=lead.id, seminar_date=seminar_date, full_name=name, phone=phone,
+                         walk_in=walk_in, answers=answers, labels=labels)
+    db.add(fb)
+
+    summary = [f"Seminar feedback ({'paper form' if paper else 'QR form'}) · {seminar_date}"]
+    for k in ("interested_course", "register_today", "feeling", "seminar_experience", "payment"):
+        if k in answers:
+            v = answers[k]
+            summary.append(f"{dict(LABELS)[k]}: {', '.join(v) if isinstance(v, list) else v}")
+    _note(db, lead, "\n".join(summary), "Seminar feedback form")
+
+    added = 0
+    for r in refs:
+        if r["phone"] and not db.query(Lead).filter(Lead.phone == r["phone"]).first():
+            db.add(Lead(full_name=r["name"], phone=r["phone"], source="manual", campaign_name="Seminar referral",
+                        platform="Referral", status="New", notes=f"Referred by {name} (seminar feedback)",
+                        sync_status="ok", raw={"source": "feedback_referral"}))
+            added += 1
+    db.commit()
+    db.refresh(fb)
+    return {"ok": True, "id": fb.id, "lead_id": lead.id, "walk_in": walk_in, "referral_leads_added": added}
+
+
+@router.post("/public/seminar-feedback/event")
+async def feedback_event(request: Request, db: Session = Depends(get_db)):
+    data = await _body(request)
+    if _rate_limited(_ip(request)):
+        raise HTTPException(429, "Too many events from this connection.")
+    phone = _mobile(data.get("phone"))
+    sid = _s(data.get("session_id"), 64)
+    ev, info = _s(data.get("event"), 120), _s(data.get("info"), 160)
+    if not ev:
+        raise HTTPException(422, "event is required")
+    row = _find_row(db, phone, sid)
+    if not row:
+        return {"ok": True, "stored": False}                  # form not sent yet: its journey carries this click
+    answers = dict(row.answers or {})
+    journey = list(answers.get("journey") or [])[: MAX_JOURNEY - 1]
+    t = data.get("t")
+    journey.append({"t": int(t) if str(t or "").isdigit() else 0, "ev": ev, "info": info})
+    answers["journey"] = journey
+    pay = _payment_text(data.get("payment"))
+    if pay:
+        answers["payment"] = "; ".join(x for x in (answers.get("payment"), pay) if x)
+    labels = dict(row.labels or {})
+    for k in ("journey", "payment"):
+        if k in answers:
+            labels[k] = dict(LABELS)[k]
+    row.answers, row.labels = answers, labels
+    flag_modified(row, "answers")
+    flag_modified(row, "labels")
+    lead = db.get(Lead, row.lead_id) if row.lead_id else None
+    if lead and ev.startswith(KEY_EVENTS):
+        _note(db, lead, f"{ev}{' · ' + info if info else ''}{chr(10) + 'Payment: ' + pay if pay else ''}",
+              "Seminar offer screen")
+    db.commit()
+    return {"ok": True, "stored": True}

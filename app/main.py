@@ -41,6 +41,13 @@ app.include_router(feedback_router)
 app.include_router(investor_snapshot_router)
 app.include_router(seminar_quiz_router)
 app.include_router(sankalpa_router)
+# Seminar feedback QR form (public). Loaded safely: if this module ever fails to import,
+# the rest of the CRM keeps running.
+try:
+    from .seminar_feedback_public import router as seminar_feedback_public_router
+    app.include_router(seminar_feedback_public_router)
+except Exception as _exc:  # pragma: no cover
+    print(f"[startup] seminar feedback form routes not loaded: {type(_exc).__name__}: {_exc}", flush=True)
 
 KEEP_ALIVE_TASK = None
 
