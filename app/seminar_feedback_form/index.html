@@ -171,15 +171,15 @@ select{width:100%;background:var(--bg2);color:var(--ink);border:1px solid var(--
     <div class="cardbox center">
       <h1 data-t="th1">Thank you!</h1>
       <p class="sub" id="thName"></p>
-      <p class="small" data-t="th3">Didn't press send in WhatsApp? Tap the button below once more.</p>
-      <button class="btn wa" id="resend" style="width:100%;margin-top:6px" data-t="resend">Send my feedback on WhatsApp</button>
-      <div id="desk" style="display:none;text-align:left;margin-top:12px;background:#0a2430;border:1px dashed var(--gold);border-radius:12px;padding:12px"><b data-t="desk" style="color:var(--gold2)">Show this screen at the desk</b><pre id="deskTxt" style="white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;margin:8px 0 0"></pre></div>
+      
     </div>
-    <div id="rcTop" style="display:none;margin-top:16px;background:#e0533d;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700" data-t="rcTop"></div>
 <div id="offers"></div>
+    <div id="rcTop" style="display:none;margin-top:16px;background:#e0533d;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700" data-t="rcTop"></div>
+
     <p class="small center" style="margin-top:16px" data-t="calm">No pressure. Take the offer only if it feels right for you.</p>
-    <button class="btn ghost" id="talk" style="width:100%;margin-top:6px" data-t="talk">I'd like to talk to a mentor first</button>
-    <button class="btn ghost" id="discuss" style="width:100%;margin-top:8px" data-t="discuss">Discuss payment options with a mentor</button>
+    <div class="cardbox" id="help" style="margin-top:14px"><div style="display:flex;gap:10px;align-items:center"><span id="waIco"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-3.8-3.3c-.3-.5.3-.5.8-1.6.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.3s1 2.7 1.2 2.9c.1.2 2 3.1 4.9 4.3 1.8.8 2.5.8 3.4.7.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.1-.6-.2z"/></svg></span><b id="helpH" style="font-size:17px;color:var(--gold2)"></b></div>
+    <p class="small" id="helpS" style="margin:6px 0 10px"></p><div id="helpOpts" style="display:grid;gap:8px"></div></div>
+    <div id="desk" style="display:none;text-align:left;margin-top:14px;background:#0a2430;border:1px dashed var(--gold);border-radius:12px;padding:12px"><b data-t="desk" style="color:var(--gold2)">Show this screen at the desk</b><pre id="deskTxt" style="white-space:pre-wrap;font:13px/1.45 Inter,sans-serif;margin:8px 0 0"></pre></div>
     <p class="small center" style="margin-top:10px"><span data-t="callus">Prefer a call?</span> <a href="tel:+919741308822" style="color:var(--gold2);font-weight:700">97413 08822</a></p>
   </section>
 </div>
@@ -234,7 +234,7 @@ d1:'First, a little about you',d2:'So our mentor can reach you on the right numb
 e1:"How was today's seminar?",e2:'Be honest. Every answer helps us.',eye:'One eye-opener from today',
 c1:'Which course feels right for you?',c2:'Choose one or more. "Not decided yet" is fine too.',
 t1:'Would you like to register today and take the special offer?',t2:'Seminar offers are valid only today. Choose what feels right; there is no pressure.',
-r1:'Who else would benefit from this?',r2:'A friend or relative who should learn about money. Optional.',cm:'Comments (optional)',note:'When you tap Send, WhatsApp opens with your answers ready. Just press send.',noteS:'When you tap Send, your SMS app opens with your answers ready. Just press send.',sendS:'Send by SMS',resendS:'Send my feedback by SMS',desk:'Show this screen at the desk',discuss:'Discuss payment options with a mentor',callus:'Prefer a call?',
+r1:'Who else would benefit from this?',r2:'A friend or relative who should learn about money. Optional.',cm:'Comments (optional)',note:'When you tap Submit, your answers reach our team directly.',noteS:'When you tap Submit, your answers reach our team directly.',sendS:'Send by SMS',resendS:'Send my feedback by SMS',desk:'Show this screen at the desk',discuss:'Discuss payment options with a mentor',callus:'Prefer a call?',
 th1:'Thank you!',th3:"Didn't press send in WhatsApp? Tap the button below once more.",th3S:"Didn't press send in SMS? Tap the button below once more.",resend:'Send my feedback on WhatsApp',calm:'No pressure. Take the offer only if it feels right for you.',talk:"I'd like to talk to a mentor first",
 back:'Back',start:'Start',next:'Next',send:'Send on WhatsApp',
 eName:'Please enter your full name',ePh:'Please enter a valid 10-digit mobile number',eWa:'Please choose Yes or No',ePr:'Please choose your profession',ePick:'Please choose one option',eRef:'Please check the friend\'s mobile number (10 digits)',
@@ -244,8 +244,8 @@ exp:['Very good','Good','Average','Not up to expectation'],
 eyes:['1% risk rule','Stop-loss first','Emotions decide trades','Probability and 1:4','Money management'],
 crs:[['panch','Panchajanya','Full course · stock market trading and investing'],['flexi','Panchajanya + Flexi 1:1','Full course + one-to-one sessions at a time you choose (₹5,000 add-on)'],['suv','Suvarna Ratna','Investment course · gold, silver, Nifty index'],['mf','Mutual Fund & Bond Market Yatra','Investment course · mutual funds, govt and corporate bonds'],['none','Not decided yet','I want to think or talk first']],
 when:['Yes, register me today with the offer','Yes, but I want to talk to a mentor first','I will decide in 2–3 days','Not now, keep me updated'],yourPick:'Your choice and today\'s offer:',
-hi:n=>'Your feedback is on its way, '+n+'. It means a lot to us.',
-oTitle:'Your special offer for today',bill:{fee:'Regular course fee',offer:'Seminar offer fee (today)',add:'Flexi 1:1 add-on',free:'FREE',adv:'Pay today to reserve your seat (advance)',full:'Pay today (full fee)',bal:'Balance, pay when you join',none:'Nothing more to pay'},payX:a=>'Pay '+a+' now',utrL:'UPI reference / UTR no. from your payment app (helps us match faster)',utrP:'e.g. 412345678901',sendRc:'Send payment details & get my receipt',slipH:'Payment slip',slipNo:'Slip no.',slipNote:'This is not the final receipt. Before you leave, show this slip at the desk and collect your official receipt.',rcTop:'Paid? Please collect your receipt at the desk before you leave.',reserve:'Reserve my seat',payH:'How to pay',scan:'Scan the payment QR on the screen with GPay / PhonePe, or pay to this UPI ID:',copy:'Copy',copied:'Copied',amt:'Amount',paidBtn:'I have paid: let the mentor know',payPhone:'Pay from this phone',
+hi:n=>'We have received your feedback, '+n+'. Thank you for your time today.',submit:'Submit feedback',helpH:'Need help? Message us on WhatsApp',helpHS:'Need help? Message us',helpS:'Tap your question. A ready message opens; just press send.',helpO:[['online','Unable to pay online'],['cash','I want to pay by cash at the desk'],['assist','Need assistance / talk to a mentor'],['other','Other question']],
+oTitle:'Your special offer for today',bill:{fee:'Regular course fee',offer:'Seminar offer fee (today)',add:'Flexi 1:1 add-on',free:'FREE',adv:'Pay today to reserve your seat (advance)',full:'Pay today (full fee)',bal:'Balance, pay when you join',none:'Nothing more to pay'},payX:a=>'Pay '+a+' now',utrL:'UPI reference / UTR no. from your payment app (helps us match faster)',utrP:'e.g. 412345678901',sendRc:'Confirm payment & get my slip',slipH:'Payment slip',slipNo:'Slip no.',slipNote:'This is not the final receipt. Before you leave, show this slip at the desk and collect your official receipt.',rcTop:'Paid? Please collect your receipt at the desk before you leave.',reserve:'Reserve my seat',payH:'How to pay',scan:'Scan the payment QR on the screen with GPay / PhonePe, or pay to this UPI ID:',copy:'Copy',copied:'Copied',amt:'Amount',paidBtn:'I have paid: let the mentor know',payPhone:'Pay from this phone',
 off:{panch:['Panchajanya','₹1,000','advance today','Suvarna Ratna + Mutual Fund & Bond Market Yatra FREE (worth ₹4,998)','',1000],flexi:['Panchajanya + Flexi 1:1','₹1,000','advance today','Same free courses + one-to-one sessions at your time (₹5,000 add-on, paid with the course fee)','',1000],suv:['Suvarna Ratna','₹1,999','today only','Mutual Fund & Bond Market Yatra FREE (worth ₹999)','₹3,999',1999],mf:['Mutual Fund & Bond Market Yatra','₹99','today only','Theory + practical · every Monday 5–7 PM','₹999',99]},
 later:'Starting later? Your mentor will call you. The seminar offers are valid only for bookings made today.'},
 kn:{brand:'ವೆಲ್ತ್ ಓಷನ್ ಇನ್ಸ್ಟಿಟ್ಯೂಟ್',w1:'ಇಂದು ನಮ್ಮೊಂದಿಗೆ ಸಮಯ ಕಳೆದಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು',w2:'ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ನಮಗೆ ಇನ್ನೂ ಚೆನ್ನಾಗಿ ಕಲಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಸುಮಾರು 1 ನಿಮಿಷ ಸಾಕು.',g:'ಗೂಗಲ್ ರೇಟಿಂಗ್',att:'ಜನ ಭಾಗವಹಿಸಿದ್ದಾರೆ',
@@ -253,7 +253,7 @@ d1:'ಮೊದಲು, ನಿಮ್ಮ ಬಗ್ಗೆ ಸ್ವಲ್ಪ',d2:'ನ
 e1:'ಇಂದಿನ ಸೆಮಿನಾರ್ ಹೇಗಿತ್ತು?',e2:'ಮುಕ್ತವಾಗಿ ಹೇಳಿ. ಪ್ರತಿಯೊಂದು ಉತ್ತರವೂ ನಮಗೆ ಉಪಯುಕ್ತ.',eye:'ಇಂದು ನಿಮ್ಮ ಕಣ್ಣು ತೆರೆಸಿದ ಒಂದು ವಿಷಯ',
 c1:'ಯಾವ ಕೋರ್ಸ್ ನಿಮಗೆ ಸೂಕ್ತ ಅನಿಸುತ್ತದೆ?',c2:'ಒಂದು ಅಥವಾ ಹೆಚ್ಚು ಆಯ್ಕೆಮಾಡಿ. "ಇನ್ನೂ ನಿರ್ಧರಿಸಿಲ್ಲ" ಎಂದರೂ ಪರವಾಗಿಲ್ಲ.',
 t1:'ಇಂದೇ ನೋಂದಣಿ ಮಾಡಿ ವಿಶೇಷ ಆಫರ್ ಪಡೆಯಲು ಬಯಸುತ್ತೀರಾ?',t2:'ಸೆಮಿನಾರ್ ಆಫರ್‌ಗಳು ಇಂದು ಮಾತ್ರ. ನಿಮಗೆ ಸರಿ ಅನಿಸಿದ್ದನ್ನು ಆರಿಸಿ; ಯಾವುದೇ ಒತ್ತಡವಿಲ್ಲ.',
-r1:'ಇದರಿಂದ ಇನ್ನೂ ಯಾರಿಗೆ ಉಪಯೋಗವಾಗಬಹುದು?',r2:'ಹಣದ ಬಗ್ಗೆ ಕಲಿಯಬೇಕಾದ ಸ್ನೇಹಿತರು ಅಥವಾ ಸಂಬಂಧಿಕರು. ಐಚ್ಛಿಕ.',cm:'ಅಭಿಪ್ರಾಯ (ಐಚ್ಛಿಕ)',note:'ಕಳುಹಿಸಿ ಒತ್ತಿದಾಗ ನಿಮ್ಮ ಉತ್ತರಗಳೊಂದಿಗೆ ವಾಟ್ಸ್‌ಆ್ಯಪ್ ತೆರೆಯುತ್ತದೆ. ಸೆಂಡ್ ಒತ್ತಿದರೆ ಸಾಕು.',noteS:'ಕಳುಹಿಸಿ ಒತ್ತಿದಾಗ ನಿಮ್ಮ ಉತ್ತರಗಳೊಂದಿಗೆ SMS ತೆರೆಯುತ್ತದೆ. ಸೆಂಡ್ ಒತ್ತಿದರೆ ಸಾಕು.',sendS:'SMS ಮೂಲಕ ಕಳುಹಿಸಿ',resendS:'ನನ್ನ ಅಭಿಪ್ರಾಯ SMS ಮೂಲಕ ಕಳುಹಿಸಿ',desk:'ಈ ಪರದೆಯನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ತೋರಿಸಿ',discuss:'ಪಾವತಿ ಆಯ್ಕೆಗಳ ಬಗ್ಗೆ ಮೆಂಟರ್ ಜೊತೆ ಮಾತನಾಡುತ್ತೇನೆ',callus:'ಕರೆ ಮಾಡಲು ಇಷ್ಟವೇ?',
+r1:'ಇದರಿಂದ ಇನ್ನೂ ಯಾರಿಗೆ ಉಪಯೋಗವಾಗಬಹುದು?',r2:'ಹಣದ ಬಗ್ಗೆ ಕಲಿಯಬೇಕಾದ ಸ್ನೇಹಿತರು ಅಥವಾ ಸಂಬಂಧಿಕರು. ಐಚ್ಛಿಕ.',cm:'ಅಭಿಪ್ರಾಯ (ಐಚ್ಛಿಕ)',note:'ಸಲ್ಲಿಸಿ ಒತ್ತಿದಾಗ ನಿಮ್ಮ ಉತ್ತರಗಳು ನೇರವಾಗಿ ನಮ್ಮ ತಂಡಕ್ಕೆ ತಲುಪುತ್ತವೆ.',noteS:'ಸಲ್ಲಿಸಿ ಒತ್ತಿದಾಗ ನಿಮ್ಮ ಉತ್ತರಗಳು ನೇರವಾಗಿ ನಮ್ಮ ತಂಡಕ್ಕೆ ತಲುಪುತ್ತವೆ.',sendS:'SMS ಮೂಲಕ ಕಳುಹಿಸಿ',resendS:'ನನ್ನ ಅಭಿಪ್ರಾಯ SMS ಮೂಲಕ ಕಳುಹಿಸಿ',desk:'ಈ ಪರದೆಯನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ತೋರಿಸಿ',discuss:'ಪಾವತಿ ಆಯ್ಕೆಗಳ ಬಗ್ಗೆ ಮೆಂಟರ್ ಜೊತೆ ಮಾತನಾಡುತ್ತೇನೆ',callus:'ಕರೆ ಮಾಡಲು ಇಷ್ಟವೇ?',
 th1:'ಧನ್ಯವಾದಗಳು!',th3:'ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಸೆಂಡ್ ಒತ್ತಲಿಲ್ಲವೇ? ಕೆಳಗಿನ ಬಟನ್ ಮತ್ತೊಮ್ಮೆ ಒತ್ತಿ.',th3S:'SMS ಸೆಂಡ್ ಒತ್ತಲಿಲ್ಲವೇ? ಕೆಳಗಿನ ಬಟನ್ ಮತ್ತೊಮ್ಮೆ ಒತ್ತಿ.',resend:'ನನ್ನ ಅಭಿಪ್ರಾಯ ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ',calm:'ಯಾವುದೇ ಒತ್ತಡವಿಲ್ಲ. ನಿಮಗೆ ಸರಿ ಅನಿಸಿದರೆ ಮಾತ್ರ ಆಫರ್ ಪಡೆಯಿರಿ.',talk:'ಮೊದಲು ಮೆಂಟರ್ ಜೊತೆ ಮಾತನಾಡುತ್ತೇನೆ',
 back:'ಹಿಂದೆ',start:'ಪ್ರಾರಂಭಿಸಿ',next:'ಮುಂದೆ',send:'ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ',
 eName:'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ',ePh:'ದಯವಿಟ್ಟು ಸರಿಯಾದ 10 ಅಂಕಿಯ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ',eWa:'ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಆಯ್ಕೆಮಾಡಿ',ePr:'ದಯವಿಟ್ಟು ನಿಮ್ಮ ವೃತ್ತಿ ಆಯ್ಕೆಮಾಡಿ',ePick:'ದಯವಿಟ್ಟು ಒಂದು ಆಯ್ಕೆ ಮಾಡಿ',eRef:'ದಯವಿಟ್ಟು ಸ್ನೇಹಿತರ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಪರಿಶೀಲಿಸಿ (10 ಅಂಕಿ)',
@@ -263,8 +263,8 @@ exp:['ತುಂಬಾ ಚೆನ್ನಾಗಿತ್ತು','ಚೆನ್ನಾ�
 eyes:['1% ರಿಸ್ಕ್ ನಿಯಮ','ಮೊದಲು ಸ್ಟಾಪ್-ಲಾಸ್','ಭಾವನೆಗಳು ಟ್ರೇಡ್ ನಿರ್ಧರಿಸುತ್ತವೆ','ಸಂಭವನೀಯತೆ ಮತ್ತು 1:4','ಹಣ ನಿರ್ವಹಣೆ'],
 crs:[['panch','ಪಾಂಚಜನ್ಯ','ಪೂರ್ಣ ಕೋರ್ಸ್ · ಷೇರು ಮಾರುಕಟ್ಟೆ ಟ್ರೇಡಿಂಗ್ ಮತ್ತು ಹೂಡಿಕೆ'],['flexi','ಪಾಂಚಜನ್ಯ + ಫ್ಲೆಕ್ಸಿ 1:1','ಪೂರ್ಣ ಕೋರ್ಸ್ + ನಿಮಗೆ ಅನುಕೂಲದ ಸಮಯದಲ್ಲಿ ಒನ್-ಟು-ಒನ್ ತರಗತಿ (₹5,000 ಹೆಚ್ಚುವರಿ)'],['suv','ಸುವರ್ಣ ರತ್ನ','ಹೂಡಿಕೆ ಕೋರ್ಸ್ · ಚಿನ್ನ, ಬೆಳ್ಳಿ, ನಿಫ್ಟಿ ಇಂಡೆಕ್ಸ್'],['mf','ಮ್ಯೂಚುಯಲ್ ಫಂಡ್ ಮತ್ತು ಬಾಂಡ್ ಮಾರುಕಟ್ಟೆ ಯಾತ್ರೆ','ಹೂಡಿಕೆ ಕೋರ್ಸ್ · ಮ್ಯೂಚುಯಲ್ ಫಂಡ್, ಸರ್ಕಾರಿ ಮತ್ತು ಕಾರ್ಪೊರೇಟ್ ಬಾಂಡ್'],['none','ಇನ್ನೂ ನಿರ್ಧರಿಸಿಲ್ಲ','ಯೋಚಿಸಿ ಅಥವಾ ಮಾತನಾಡಿ ನಿರ್ಧರಿಸುತ್ತೇನೆ']],
 when:['ಹೌದು, ಇಂದೇ ಆಫರ್‌ನೊಂದಿಗೆ ನೋಂದಣಿ ಮಾಡಿ','ಹೌದು, ಆದರೆ ಮೊದಲು ಮೆಂಟರ್ ಜೊತೆ ಮಾತನಾಡಬೇಕು','2–3 ದಿನಗಳಲ್ಲಿ ನಿರ್ಧರಿಸುತ್ತೇನೆ','ಈಗ ಬೇಡ, ಮಾಹಿತಿ ಕಳುಹಿಸುತ್ತಿರಿ'],yourPick:'ನಿಮ್ಮ ಆಯ್ಕೆ ಮತ್ತು ಇಂದಿನ ಆಫರ್:',
-hi:n=>n+', ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ನಮಗೆ ತಲುಪುತ್ತಿದೆ. ತುಂಬಾ ಧನ್ಯವಾದಗಳು.',
-oTitle:'ಇಂದು ನಿಮಗಾಗಿ ವಿಶೇಷ ಆಫರ್',bill:{fee:'ಸಾಮಾನ್ಯ ಕೋರ್ಸ್ ಶುಲ್ಕ',offer:'ಸೆಮಿನಾರ್ ಆಫರ್ ಶುಲ್ಕ (ಇಂದು)',add:'ಫ್ಲೆಕ್ಸಿ 1:1 ಹೆಚ್ಚುವರಿ',free:'ಉಚಿತ',adv:'ಸೀಟ್ ಕಾಯ್ದಿರಿಸಲು ಇಂದು ಪಾವತಿಸಿ (ಮುಂಗಡ)',full:'ಇಂದು ಪಾವತಿಸಿ (ಪೂರ್ಣ ಶುಲ್ಕ)',bal:'ಬಾಕಿ ಮೊತ್ತ, ಸೇರುವಾಗ ಪಾವತಿಸಿ',none:'ಇನ್ನೇನೂ ಪಾವತಿಸಬೇಕಿಲ್ಲ'},payX:a=>a+' ಈಗ ಪಾವತಿಸಿ',utrL:'ಪೇಮೆಂಟ್ ಆ್ಯಪ್‌ನಲ್ಲಿರುವ UPI ರೆಫರೆನ್ಸ್ / UTR ಸಂಖ್ಯೆ (ಬೇಗ ಹೊಂದಿಸಲು ಸಹಾಯ)',utrP:'ಉದಾ: 412345678901',sendRc:'ಪಾವತಿ ವಿವರ ಕಳುಹಿಸಿ ಮತ್ತು ರಸೀದಿ ಪಡೆಯಿರಿ',slipH:'ಪಾವತಿ ಸ್ಲಿಪ್',slipNo:'ಸ್ಲಿಪ್ ಸಂಖ್ಯೆ',slipNote:'ಇದು ಅಂತಿಮ ರಸೀದಿ ಅಲ್ಲ. ಹೊರಡುವ ಮೊದಲು ಈ ಸ್ಲಿಪ್ ಅನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ತೋರಿಸಿ ಅಧಿಕೃತ ರಸೀದಿ ಪಡೆಯಿರಿ.',rcTop:'ಪಾವತಿಸಿದ್ದೀರಾ? ಹೊರಡುವ ಮೊದಲು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ರಸೀದಿ ಪಡೆಯಿರಿ.',reserve:'ನನ್ನ ಸೀಟ್ ಕಾಯ್ದಿರಿಸಿ',payH:'ಪಾವತಿ ಹೇಗೆ',scan:'ಪರದೆಯ ಮೇಲಿನ ಪೇಮೆಂಟ್ QR ಅನ್ನು GPay / PhonePe ಮೂಲಕ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ಅಥವಾ ಈ UPI ID ಗೆ ಪಾವತಿಸಿ:',copy:'ಕಾಪಿ',copied:'ಕಾಪಿ ಆಯಿತು',amt:'ಮೊತ್ತ',paidBtn:'ಪಾವತಿಸಿದ್ದೇನೆ: ಮೆಂಟರ್‌ಗೆ ತಿಳಿಸಿ',payPhone:'ಈ ಫೋನ್‌ನಿಂದ ಪಾವತಿಸಿ',
+hi:n=>n+', ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ನಮಗೆ ತಲುಪಿದೆ. ನಿಮ್ಮ ಸಮಯಕ್ಕೆ ಧನ್ಯವಾದಗಳು.',submit:'ಅಭಿಪ್ರಾಯ ಸಲ್ಲಿಸಿ',helpH:'ಸಹಾಯ ಬೇಕೇ? ವಾಟ್ಸ್‌ಆ್ಯಪ್‌ನಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸಿ',helpHS:'ಸಹಾಯ ಬೇಕೇ? ಸಂದೇಶ ಕಳುಹಿಸಿ',helpS:'ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಒತ್ತಿ. ಸಿದ್ಧ ಸಂದೇಶ ತೆರೆಯುತ್ತದೆ; ಸೆಂಡ್ ಒತ್ತಿದರೆ ಸಾಕು.',helpO:[['online','ಆನ್‌ಲೈನ್ ಪಾವತಿ ಆಗುತ್ತಿಲ್ಲ'],['cash','ಡೆಸ್ಕ್‌ನಲ್ಲಿ ನಗದು ಪಾವತಿಸುತ್ತೇನೆ'],['assist','ಸಹಾಯ ಬೇಕು / ಮೆಂಟರ್ ಜೊತೆ ಮಾತನಾಡಬೇಕು'],['other','ಬೇರೆ ಪ್ರಶ್ನೆ']],
+oTitle:'ಇಂದು ನಿಮಗಾಗಿ ವಿಶೇಷ ಆಫರ್',bill:{fee:'ಸಾಮಾನ್ಯ ಕೋರ್ಸ್ ಶುಲ್ಕ',offer:'ಸೆಮಿನಾರ್ ಆಫರ್ ಶುಲ್ಕ (ಇಂದು)',add:'ಫ್ಲೆಕ್ಸಿ 1:1 ಹೆಚ್ಚುವರಿ',free:'ಉಚಿತ',adv:'ಸೀಟ್ ಕಾಯ್ದಿರಿಸಲು ಇಂದು ಪಾವತಿಸಿ (ಮುಂಗಡ)',full:'ಇಂದು ಪಾವತಿಸಿ (ಪೂರ್ಣ ಶುಲ್ಕ)',bal:'ಬಾಕಿ ಮೊತ್ತ, ಸೇರುವಾಗ ಪಾವತಿಸಿ',none:'ಇನ್ನೇನೂ ಪಾವತಿಸಬೇಕಿಲ್ಲ'},payX:a=>a+' ಈಗ ಪಾವತಿಸಿ',utrL:'ಪೇಮೆಂಟ್ ಆ್ಯಪ್‌ನಲ್ಲಿರುವ UPI ರೆಫರೆನ್ಸ್ / UTR ಸಂಖ್ಯೆ (ಬೇಗ ಹೊಂದಿಸಲು ಸಹಾಯ)',utrP:'ಉದಾ: 412345678901',sendRc:'ಪಾವತಿ ದೃಢೀಕರಿಸಿ ಮತ್ತು ಸ್ಲಿಪ್ ಪಡೆಯಿರಿ',slipH:'ಪಾವತಿ ಸ್ಲಿಪ್',slipNo:'ಸ್ಲಿಪ್ ಸಂಖ್ಯೆ',slipNote:'ಇದು ಅಂತಿಮ ರಸೀದಿ ಅಲ್ಲ. ಹೊರಡುವ ಮೊದಲು ಈ ಸ್ಲಿಪ್ ಅನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ತೋರಿಸಿ ಅಧಿಕೃತ ರಸೀದಿ ಪಡೆಯಿರಿ.',rcTop:'ಪಾವತಿಸಿದ್ದೀರಾ? ಹೊರಡುವ ಮೊದಲು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ರಸೀದಿ ಪಡೆಯಿರಿ.',reserve:'ನನ್ನ ಸೀಟ್ ಕಾಯ್ದಿರಿಸಿ',payH:'ಪಾವತಿ ಹೇಗೆ',scan:'ಪರದೆಯ ಮೇಲಿನ ಪೇಮೆಂಟ್ QR ಅನ್ನು GPay / PhonePe ಮೂಲಕ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ಅಥವಾ ಈ UPI ID ಗೆ ಪಾವತಿಸಿ:',copy:'ಕಾಪಿ',copied:'ಕಾಪಿ ಆಯಿತು',amt:'ಮೊತ್ತ',paidBtn:'ಪಾವತಿಸಿದ್ದೇನೆ: ಮೆಂಟರ್‌ಗೆ ತಿಳಿಸಿ',payPhone:'ಈ ಫೋನ್‌ನಿಂದ ಪಾವತಿಸಿ',
 off:{panch:['ಪಾಂಚಜನ್ಯ','₹1,000','ಇಂದು ಮುಂಗಡ','ಸುವರ್ಣ ರತ್ನ + ಮ್ಯೂಚುಯಲ್ ಫಂಡ್ ಮತ್ತು ಬಾಂಡ್ ಯಾತ್ರೆ ಉಚಿತ (₹4,998 ಮೌಲ್ಯ)','',1000],flexi:['ಪಾಂಚಜನ್ಯ + ಫ್ಲೆಕ್ಸಿ 1:1','₹1,000','ಇಂದು ಮುಂಗಡ','ಅದೇ ಉಚಿತ ಕೋರ್ಸ್‌ಗಳು + ನಿಮ್ಮ ಸಮಯದಲ್ಲಿ ಒನ್-ಟು-ಒನ್ (₹5,000 ಹೆಚ್ಚುವರಿ, ಕೋರ್ಸ್ ಶುಲ್ಕದೊಂದಿಗೆ)','',1000],suv:['ಸುವರ್ಣ ರತ್ನ','₹1,999','ಇಂದು ಮಾತ್ರ','ಮ್ಯೂಚುಯಲ್ ಫಂಡ್ ಮತ್ತು ಬಾಂಡ್ ಯಾತ್ರೆ ಉಚಿತ (₹999 ಮೌಲ್ಯ)','₹3,999',1999],mf:['ಮ್ಯೂಚುಯಲ್ ಫಂಡ್ ಮತ್ತು ಬಾಂಡ್ ಯಾತ್ರೆ','₹99','ಇಂದು ಮಾತ್ರ','ಥಿಯರಿ + ಪ್ರಾಕ್ಟಿಕಲ್ · ಪ್ರತಿ ಸೋಮವಾರ ಸಂಜೆ 5–7','₹999',99]},
 later:'ನಂತರ ಸೇರುತ್ತೀರಾ? ನಮ್ಮ ಮೆಂಟರ್ ನಿಮಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. ಸೆಮಿನಾರ್ ಆಫರ್‌ಗಳು ಇಂದಿನ ಬುಕಿಂಗ್‌ಗೆ ಮಾತ್ರ.'}
 };
@@ -301,10 +301,8 @@ function render(){
   document.querySelectorAll('.step').forEach((s,i)=>s.classList.toggle('on',i===st.step));
   $('back').style.display=(st.step===0||st.step===6)?'none':'';
   $('next').style.display=st.step===6?'none':'';
-  $('next').textContent=st.step===0?L.start:st.step===5?(sms?L.sendS:L.send):L.next;
-  $('next').classList.toggle('wa',st.step===5&&!sms);
+  $('next').textContent=st.step===0?L.start:st.step===5?L.submit:L.next;
   document.querySelector('[data-t=note]').textContent=sms?L.noteS:L.note;
-  $('resend').textContent=sms?L.resendS:L.resend;document.querySelector('[data-t=th3]').textContent=sms?L.th3S:L.th3;$('resend').classList.toggle('wa',!sms);
   if(st.step===6)renderOffers();
 }
 const digits=v=>v.replace(/\D/g,'');
@@ -358,7 +356,7 @@ function renderOffers(){
       h+=`<div class="offer"><span class="tag">${st.lang==='kn'?'ಇಂದು ಮಾತ್ರ':'TODAY ONLY'}</span><div style="display:flex;gap:12px;align-items:center;margin-top:10px"><img src="${IMG[k]}" alt="" style="width:60px;height:60px;border-radius:10px"><b class="cn" style="font-size:22px">${esc(o[0])}</b></div>
       <table class="bill">${rows}</table>
       <p class="small" style="margin:12px 0 8px">${esc(L.held)}</p>
-      <div style="display:flex;gap:8px"><button class="btn pnow" type="button" data-k="${k}">${esc(L.payX(inr(b.adv)))}</button><button class="btn ghost askp" type="button" data-k="${k}" style="flex:1">${esc(L.askPay)}</button></div>
+      <button class="btn pnow" type="button" data-k="${k}" style="width:100%">${esc(L.payX(inr(b.adv)))}</button>
       <div class="pay" id="pay-${k}" style="display:none">
       <img src="${pq}" data-fb="${b.adv}" onerror="if(!this.dataset.d){this.dataset.d=1;this.src=QRI[this.dataset.fb]}" alt="UPI QR ${inr(b.adv)}" style="display:block;width:200px;height:200px;margin:4px auto 8px;background:#fff;padding:8px;border-radius:10px">
       <p class="small" style="margin:0">${esc(L.qrHelp)}</p><div class="upi"><code>${UPI}</code><button class="chip cp" type="button" data-v="${UPI}">${esc(L.copy)}</button></div>
@@ -371,6 +369,8 @@ function renderOffers(){
     if(!soon)h+=`<p class="small" style="margin-top:12px">${esc(L.later)}</p>`;
   }
   $('offers').innerHTML=h;
+  {const sms=st.wa===1;$('helpH').textContent=sms?L.helpHS:L.helpH;$('waIco').style.display=sms?'none':'';$('helpS').textContent=L.helpS;
+   $('helpOpts').innerHTML=L.helpO.map(o=>`<button class="btn ghost hlp" type="button" data-h="${o[0]}" style="width:100%;text-align:left;padding-left:14px">${esc(o[1])}</button>`).join('')}
 }
 $('offers').addEventListener('click',e=>{
   const c=e.target.closest('.cp');if(c){try{navigator.clipboard.writeText(c.dataset.v).then(()=>{c.textContent=tr().copied},()=>{})}catch(_){}}
@@ -381,7 +381,6 @@ $('offers').addEventListener('click',e=>{
     const d=new Date(),no='WOI-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+ph.slice(-4)+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');
     const tm=d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
     track('Sent payment details for receipt','UTR '+(utr||'not given'),{payment:{amount:b.adv,mode:'UPI',ref:utr,slip_no:no,course:o[0]}});
-    sendMsg(['Payment Done · '+o[0],'',...who(),`Amount: ${inr(b.adv)}${b.offer+(b.add||0)-b.adv?' (advance)':''}`,`UTR: ${utr||'see screenshot'}`,`Slip no: ${no}`,'','Please share my receipt. Payment screenshot attached.'].join('\n'));
     paidK.add(k);$('rcTop').style.display='block';
     $('slip-'+k).innerHTML=`<div class="slip"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">${esc(L.slipH)}</b><span style="font-size:12px">Wealth Ocean Institute</span></div><div style="font-size:13px;margin-top:8px">${esc(L.slipNo)}</div><div class="no">${no}</div><div style="margin-top:8px;font-size:15px;line-height:1.6">${esc(nm)} · +91 ${ph}<br>${esc(L.off[k][0])}<br>${esc(L.amt)}: <b style="font-size:20px">${inr(b.adv)}</b><br>UTR: ${esc(utr||'-')} · ${tm}</div><p style="margin:10px 0 0;font-weight:700;color:#b3361f">${esc(L.slipNote)}</p></div>`;
     sr.parentElement.style.display='none';$('slip-'+k).scrollIntoView({behavior:'smooth',block:'center'})}
@@ -468,11 +467,16 @@ document.addEventListener('click',e=>{const c=x=>e.target.closest(x);let el;
 document.addEventListener('visibilitychange',()=>{if(st.step>=6)track(document.hidden?'Left the page (maybe opened GPay / PhonePe)':'Came back to the page')});
 track('Opened form');
 
-$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','','','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){sendMsg(message());crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
+$('helpOpts').addEventListener('click',e=>{const b=e.target.closest('.hlp');if(!b)return;const h=b.dataset.h;
+  const ks=['flexi','panch','suv','mf'].filter(k=>st.crs.has(k)&&!(k==='panch'&&st.crs.has('flexi')));
+  const cn=ks.map(k=>EN.off[k][0]).join(' + ')||'the courses',amt=ks.length?ks.map(k=>inr(BILL[k].adv)).join(' + '):'';
+  const head={online:'Payment Help',cash:'Cash Payment',assist:'Need Assistance',other:'Question'}[h];
+  const line={online:`I am unable to pay online for ${cn}${amt?' ('+amt+')':''}. Please help me complete the booking.`,
+    cash:`I would like to pay ${amt||'the fee'} by cash at the desk for ${cn}. Please guide me.`,
+    assist:`I need assistance with ${cn}. Please call me.`,other:`I have a question about ${cn}. Please call me.`}[h];
+  track('Help request · '+head,cn);sendMsg([head+(ks.length?' · '+cn:''),'',...who(),'',line].join('\n'))});
+$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','','','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
 $('back').onclick=()=>{st.step=Math.max(0,st.step-1);render();window.scrollTo(0,0)};
-$('resend').onclick=()=>sendMsg(message());
-$('talk').onclick=()=>sendMsg(['Talk to a Mentor','',...who(),'','I would like to talk to a mentor about the courses. Please call me.'].join('\n'));
-$('discuss').onclick=()=>sendMsg(['Payment Options','',...who(),'','I would like to discuss payment options with a mentor. Please call me.'].join('\n'));
 $('lEN').onclick=()=>{st.lang='en';try{localStorage.setItem('woi_lang','en')}catch(e){}render()};
 $('lKN').onclick=()=>{st.lang='kn';try{localStorage.setItem('woi_lang','kn')}catch(e){}render()};
 $('ph').addEventListener('input',e=>{e.target.value=digits(e.target.value).slice(0,10)});
