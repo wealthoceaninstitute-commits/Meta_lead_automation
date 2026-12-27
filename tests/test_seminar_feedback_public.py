@@ -124,3 +124,27 @@ def test_upi_qr_png_download(client):
     r = client.get("/public/upi-qr", params={"amount": 99, "note": "WOI 9876543210 MF Yatra", "format": "png", "download": 1})
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content[:4] == b"\x89PNG"
     assert "attachment" in r.headers["content-disposition"]
+
+
+def test_live_tracking_then_submit_updates_same_row(client, dbs):
+    start = {"client_ref": "p-1", "session_id": "LIVE1", "partial": True, "name": "Nithish", "phone": "9972835526",
+             "profession": "Student", "journey": [{"t": 0, "ev": "Opened form"}, {"t": 30, "ev": "Filled details"}]}
+    d = _post(client, start).json()
+    assert d["partial"] is True
+    fb = dbs.get(SeminarFeedback, d["id"])
+    assert fb.answers["form_status"].startswith("In progress")
+    assert dbs.query(FollowUp).count() == 0
+    _post(client, {"session_id": "LIVE1", "phone": "9972835526", "event": "Rated seminar", "t": 50},
+          "/public/seminar-feedback/event")
+    dbs.expire_all()
+    assert "on Course choice" in dbs.get(SeminarFeedback, d["id"]).answers["form_status"]
+    full = dict(FORM, client_ref="f-1", session_id="LIVE1", name="Nithish", phone="9972835526", referrals=[],
+                journey=[{"t": 0, "ev": "Opened form"}, {"t": 30, "ev": "Filled details"}, {"t": 50, "ev": "Rated seminar"},
+                         {"t": 90, "ev": "Submitted feedback"}])
+    d2 = _post(client, full).json()
+    assert d2["id"] == d["id"]
+    dbs.expire_all()
+    fb = dbs.get(SeminarFeedback, d["id"])
+    assert fb.answers["form_status"] == "Submitted" and "_partial" not in fb.answers
+    assert dbs.query(SeminarFeedback).count() == 1 and dbs.query(FollowUp).count() == 1
+    assert _post(client, full).json().get("duplicate") is True

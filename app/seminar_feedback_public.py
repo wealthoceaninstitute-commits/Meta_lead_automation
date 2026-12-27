@@ -56,6 +56,7 @@ MAX_JOURNEY = 200
 
 # answer key → label shown in the CRM (order = order on screen)
 LABELS = [
+    ("form_status", "Form status"),
     ("channel", "Filled on"),
     ("whatsapp", "Uses WhatsApp"),
     ("profession", "Profession"),
@@ -169,6 +170,9 @@ def _payment_text(p: Any) -> str:
     return " · ".join(b for b in bits if b)
 
 
+STEP_STATUS = {"Filled details": "on Seminar rating", "Rated seminar": "on Course choice",
+               "Chose courses": "on Register-today question", "Answered register question": "on Referrals & feeling"}
+
 SECTIONS = [("Started", "Welcome screen"), ("Filled details", "Name, mobile & profession"),
             ("Rated seminar", "Seminar rating & eye-opener"), ("Chose courses", "Course choice"),
             ("Answered register question", "Register-today question"),
@@ -256,7 +260,11 @@ async def submit_feedback(request: Request, db: Session = Depends(get_db)):
     except ValueError:
         seminar_date = date.today().isoformat()
 
-    if ref and _find_row(db, phone, ref):                      # offline queue sent the same form again
+    partial = bool(data.get("partial"))
+    early = _find_row(db, phone, sid) if sid else None          # row started after name + mobile (live tracking)
+    if early and not (early.answers or {}).get("_partial"):
+        early = None
+    if not early and ref and _find_row(db, phone, ref):        # offline queue sent the same form again
         return {"ok": True, "duplicate": True}
 
     refs = []
@@ -284,9 +292,17 @@ async def submit_feedback(request: Request, db: Session = Depends(get_db)):
         "_journey": _journey(data.get("journey")),
     }
     answers = {k: v for k, v in answers.items() if v not in ("", [], None)}
+    if early:                                                   # keep clicks that arrived while filling
+        prev = (early.answers or {}).get("_journey") or []
+        if len(prev) > len(answers.get("_journey") or []):
+            answers["_journey"] = prev
+    answers["form_status"] = ("In progress · on Seminar rating (has not submitted yet)" if partial
+                              else "Submitted")
     _render_journey(answers)
     labels = {k: lbl for k, lbl in LABELS if k in answers}
     answers["_ref"], answers["_sid"] = ref or None, sid or None
+    if partial:
+        answers["_partial"] = True
 
     lead = db.query(Lead).filter(Lead.phone == phone).order_by(Lead.created_at.desc()).first()
     walk_in = lead is None
@@ -302,9 +318,18 @@ async def submit_feedback(request: Request, db: Session = Depends(get_db)):
         lead.full_name = name
     lead.status = "Attended"
 
-    fb = SeminarFeedback(lead_id=lead.id, seminar_date=seminar_date, full_name=name, phone=phone,
-                         walk_in=walk_in, answers=answers, labels=labels)
-    db.add(fb)
+    if early:
+        fb = early
+        fb.full_name, fb.seminar_date, fb.lead_id = name, seminar_date, lead.id
+        fb.answers, fb.labels = answers, labels
+        flag_modified(fb, "answers"); flag_modified(fb, "labels")
+    else:
+        fb = SeminarFeedback(lead_id=lead.id, seminar_date=seminar_date, full_name=name, phone=phone,
+                             walk_in=walk_in, answers=answers, labels=labels)
+        db.add(fb)
+    if partial:                                                 # started only: no note, no referrals yet
+        db.commit(); db.refresh(fb)
+        return {"ok": True, "id": fb.id, "lead_id": lead.id, "partial": True}
 
     summary = [f"Seminar feedback ({'paper form' if paper else 'QR form'}) · {seminar_date}"]
     for k in ("interested_course", "register_today", "feeling", "seminar_experience", "payment"):
@@ -344,12 +369,14 @@ async def feedback_event(request: Request, db: Session = Depends(get_db)):
     t = data.get("t")
     journey.append({"t": int(t) if str(t or "").isdigit() else 0, "ev": ev, "info": info})
     answers["_journey"] = journey
+    if answers.get("_partial") and ev in STEP_STATUS:
+        answers["form_status"] = f"In progress · {STEP_STATUS[ev]} (has not submitted yet)"
     _render_journey(answers)
     pay = _payment_text(data.get("payment"))
     if pay:
         answers["payment"] = "; ".join(x for x in (answers.get("payment"), pay) if x)
     labels = dict(row.labels or {})
-    for k in ("time_spent", "journey", "payment"):
+    for k in ("form_status", "time_spent", "journey", "payment"):
         if k in answers:
             labels[k] = dict(LABELS)[k]
     row.answers, row.labels = answers, labels

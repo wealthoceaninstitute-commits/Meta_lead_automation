@@ -459,7 +459,7 @@ crmFlush();
 const SID='S'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase(),T0=Date.now(),J=[];
 const mmss=t=>Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
 function track(ev,info,extra){const t=Math.round((Date.now()-T0)/1000);J.push({t,ev,info:info||''});
-  const ph=digits(($('ph')||{}).value||'');if(st.step>=6&&/^[6-9]\d{9}$/.test(ph)){crmSave(Object.assign({source:'seminar_event',session_id:SID,name:$('nm').value.trim(),phone:'91'+ph,event:ev,info:info||'',t,created_at:new Date().toISOString(),channel:'digital'},extra||{}))}}
+  const ph=digits(($('ph')||{}).value||'');if(st.step>=2&&/^[6-9]\d{9}$/.test(ph)){crmSave(Object.assign({source:'seminar_event',session_id:SID,name:$('nm').value.trim(),phone:'91'+ph,event:ev,info:info||'',t,created_at:new Date().toISOString(),channel:'digital'},extra||{}))}}
 const journeyText=()=>J.map(e=>`${mmss(e.t)} ${e.ev}${e.info?' · '+e.info:''}`).join('\n');
 document.addEventListener('click',e=>{const c=x=>e.target.closest(x);let el;
   if(el=c('.pnow')){const b=BILL[el.dataset.k];track('Tapped Pay now (QR shown)',EN.off[el.dataset.k][0]+' '+inr(b.adv))}
@@ -499,7 +499,7 @@ $('fab').onclick=fabOpen;$('topHelp').onclick=fabOpen;
 const fabClose=()=>{$('fabSheet').style.display='none';$('fab').style.visibility=''};
 $('fabX').onclick=fabClose;
 $('fabSheet').addEventListener('click',e=>{if(e.target.id==='fabSheet'){fabClose();return}const b=e.target.closest('.hlp');if(b){helpSend(b.dataset.h,'floating');fabClose()}});
-$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','Chose courses','Answered register question','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===5){crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
+$('next').onclick=()=>{if(!validate())return;{const lb=['Started','Filled details','Rated seminar','Chose courses','Answered register question','Submitted feedback'][st.step];if(lb)track(lb)}if(st.step===1){crmSave(Object.assign(digitalRecord(),{partial:true,id:'start-'+SID}))}if(st.step===5){crmSave(digitalRecord())}st.step=Math.min(6,st.step+1);render();window.scrollTo(0,0)};
 $('back').onclick=()=>{st.step=Math.max(0,st.step-1);render();window.scrollTo(0,0)};
 $('lEN').onclick=()=>{st.lang='en';try{localStorage.setItem('woi_lang','en')}catch(e){}render()};
 $('lKN').onclick=()=>{st.lang='kn';try{localStorage.setItem('woi_lang','kn')}catch(e){}render()};
